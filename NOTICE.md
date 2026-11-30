@@ -90,6 +90,14 @@ Changes made on 2026-11-30 (0.3.3):
   under AGPL-3.0 with its font exception. See `assets/fonts/spektra/LICENSE`
   and `assets/fonts/spektra/COPYING`. [Artifex URW Base35 sources](https://github.com/ArtifexSoftware/urw-base35-fonts/tree/3c0ba3b5687632dfc66526544a4e811fe0ec0cd9).
 
+Changes made on 2026-11-30 (0.3.4):
+
+- Added a Windows Vulkan export mode that composites oriented sRGB source pixels
+  with the existing film, gate, and imprint shader in one pass. Sharp encodes the
+  resulting frame using the existing JPEG, PNG, and TIFF settings.
+- Added bounded parallel batch exports on Windows, ordered output reservations,
+  and cancellation that drains exports already in progress.
+
 Selected unmodified upstream files are in `third_party/SpektraLab/`, with
 their original comments and notice. `scripts/extract-upstream.py` produces
 `src/upstream-data.json` directly from them. The demo photo is copied from

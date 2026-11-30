@@ -172,6 +172,23 @@ std::vector<uint32_t> source_proxy(const Json& photo, std::array<float, 313>& pa
     return rgba;
 }
 
+void append_full_photo(const Json& photo, std::array<float, 16>& settings, std::vector<uint32_t>& pixels) {
+    // Vulkan guarantees a storage-buffer range of at least 128 MiB.
+    constexpr size_t max_pixels = 128 * 1024 * 1024 / sizeof(uint32_t);
+    const int width = photo.at("width").as_int(), height = photo.at("height").as_int();
+    if (width < 1 || height < 1 || size_t(width) * height > max_pixels - pixels.size()) {
+        throw std::runtime_error("Full photo exceeds the Vulkan source buffer");
+    }
+    const size_t offset = pixels.size(), count = size_t(width) * height;
+    pixels.resize(offset + count);
+    std::ifstream input(file_path(photo.at("file").as_string()), std::ios::binary);
+    if (!input.read(reinterpret_cast<char*>(pixels.data() + offset), count * sizeof(uint32_t))) {
+        throw std::runtime_error("Could not read the full export photo");
+    }
+    settings[14] = float(width);
+    settings[15] = float(height);
+}
+
 class Renderer {
 public:
     explicit Renderer(const std::string& shader_dir) {
@@ -194,13 +211,19 @@ public:
         const double px = width_mm / width, py = height_mm / height;
         auto params = numbers<313>(request.at("params"));
         auto surface = numbers<8>(request.at("surface"));
-        std::array<float, 14> settings{};
+        std::array<float, 16> settings{};
         std::copy(surface.begin(), surface.end(), settings.begin());
         const auto& photo = request.at("photo");
-        const auto source = source_proxy(photo, params);
+        auto source = source_proxy(photo, params);
         if (!photo.is_null()) {
             const auto transform = numbers<6>(photo.at("transform"));
             std::copy(transform.begin(), transform.end(), settings.begin() + 8);
+        }
+        const auto& full_photo = request.at("fullPhoto");
+        const bool composite = !full_photo.is_null();
+        if (composite) {
+            if (photo.is_null()) throw std::runtime_error("Full export requires a source proxy");
+            append_full_photo(full_photo, settings, source);
         }
 
         const auto groups = edge_groups(request);
@@ -219,32 +242,45 @@ public:
         std::filesystem::create_directories(dir);
         Json reply = Json::object();
         reply.set("gpu", Json(device()));
-        const auto make_layer = [&](const char* name, bool gray) {
-            const auto utf8 = (dir / (std::string(name) + ".png")).u8string();
+        const auto output_path = [&](const char* name, const char* extension) {
+            const auto output = dir / (std::string(name) + extension);
+            const auto utf8 = output.u8string();
             const std::string file(utf8.begin(), utf8.end());
             reply.set(name, Json(file));
-            return std::make_unique<PngLayer>(*wic_.Get(), file_path(file), width, height, gray);
+            return output;
+        };
+        const auto make_layer = [&](const char* name, bool gray) {
+            return std::make_unique<PngLayer>(*wic_.Get(), output_path(name, ".png"), width, height, gray);
         };
         const bool holed = params[83] > 0.5f, transparent = surface[0] > 0.5f;
-        auto background = make_layer("background", false), picture = make_layer("picture", true);
-        auto foreground = (holed && !transparent) || !date.ops.empty() ? make_layer("foreground", false) : nullptr;
-        auto film = holed && transparent ? make_layer("film", true) : nullptr;
+        std::ofstream rgba;
+        if (composite) {
+            rgba.open(output_path("composite", ".rgba"), std::ios::binary);
+            if (!rgba) throw std::runtime_error("Could not create the composed frame");
+        }
+        auto background = composite ? nullptr : make_layer("background", false);
+        auto picture = composite ? nullptr : make_layer("picture", true);
+        auto foreground = !composite && ((holed && !transparent) || !date.ops.empty()) ? make_layer("foreground", false) : nullptr;
+        auto film = !composite && holed && transparent ? make_layer("film", true) : nullptr;
 
         constexpr int tile_pixels = 1024 * 1024;
         const int tile_rows = std::max(1, std::min(height, tile_pixels / width));
         const size_t tile_capacity = size_t(width) * tile_rows;
+        const size_t words_per_pixel = composite ? 1 : 3;
         std::string error;
         auto param_buffer = gpu_->upload(params.data(), sizeof params, error);
         auto settings_buffer = gpu_->upload(settings.data(), sizeof settings, error);
         auto source_buffer = gpu_->upload(source.data(), source.size() * sizeof(uint32_t), error);
-        auto output_buffer = gpu_->alloc(tile_capacity * 3 * sizeof(uint32_t), error);
+        auto output_buffer = gpu_->alloc(tile_capacity * words_per_pixel * sizeof(uint32_t), error);
         if (!param_buffer || !settings_buffer || !source_buffer || !output_buffer) throw std::runtime_error(error);
 
-        std::vector<uint32_t> output(tile_capacity * 3), rgb(tile_capacity), overlay(foreground ? tile_capacity : 0);
-        std::vector<uint8_t> gate(tile_capacity), alpha(film ? tile_capacity : 0);
+        std::vector<uint32_t> output(tile_capacity * words_per_pixel), rgb(background ? tile_capacity : 0);
+        std::vector<uint32_t> overlay(foreground ? tile_capacity : 0);
+        std::vector<uint8_t> gate(picture ? tile_capacity : 0), alpha(film ? tile_capacity : 0);
         for (int y = 0; y < height; y += tile_rows) {
             const int rows = std::min(height - y, tile_rows), top = std::max(0, y - pad), bottom = std::min(height, y + rows + pad);
             const size_t count = size_t(width) * rows;
+            const size_t bytes = count * words_per_pixel * sizeof(uint32_t);
             auto tile_transform = transform;
             tile_transform.f -= top;
             const OverscanLayout layout{tile_transform, px, width, bottom - top};
@@ -256,8 +292,14 @@ public:
             if (!mask_buffer ||
                 !gpu_->dispatch("fe_surface", {Arg::buf(param_buffer), Arg::buf(settings_buffer), Arg::buf(mask_buffer),
                     Arg::buf(source_buffer), Arg::inline_bytes(tile, 2), Arg::buf(output_buffer)}, count, error) ||
-                !gpu_->read(output_buffer.get(), 0, output.data(), count * 3 * sizeof(uint32_t), error)) {
+                !gpu_->read(output_buffer.get(), 0, output.data(), bytes, error)) {
                 throw std::runtime_error(error);
+            }
+            if (composite) {
+                if (!rgba.write(reinterpret_cast<const char*>(output.data()), bytes)) {
+                    throw std::runtime_error("Could not write the composed frame");
+                }
+                continue;
             }
             for (size_t i = 0; i < count; ++i) {
                 rgb[i] = output[i * 3];
@@ -270,8 +312,12 @@ public:
             if (foreground) foreground->write(rows, overlay.data());
             if (film) film->write(rows, alpha.data());
         }
-        background->finish();
-        picture->finish();
+        if (composite) {
+            rgba.close();
+            if (!rgba) throw std::runtime_error("Could not finish the composed frame");
+        }
+        if (background) background->finish();
+        if (picture) picture->finish();
         if (foreground) foreground->finish();
         if (film) film->finish();
         reply.set("seconds", Json(std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count()));
@@ -295,6 +341,7 @@ int main(int argc, char** argv) {
         Json ready = Json::object();
         ready.set("event", Json(std::string("ready")));
         ready.set("backend", Json(std::string("spektralab-vulkan")));
+        ready.set("composite", Json(true));
         ready.set("gpu", Json(renderer.device()));
         send(ready);
         std::string line;

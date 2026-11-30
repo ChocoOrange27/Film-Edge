@@ -25,12 +25,33 @@ vec3 source_pixel(uvec2 p, uint w) {
     return linear_rgb(rgba.rgb) * rgba.a;
 }
 
+vec2 source_uv(vec2 st) {
+    return vec2(dot(st, vec2(S[8], S[9])) + S[10], dot(st, vec2(S[11], S[12])) + S[13]);
+}
+
+vec4 export_pixel(uvec2 p, uint w, uint offset) {
+    const vec4 rgba = unpackUnorm4x8(photo[offset + p.y * w + p.x]);
+    return vec4(rgba.rgb * rgba.a, rgba.a);
+}
+
+vec4 sample_export(vec2 st) {
+    const vec2 uv = source_uv(st);
+    if (any(lessThan(uv, vec2(0))) || any(greaterThan(uv, vec2(1)))) return vec4(0);
+    const uvec2 size = uvec2(S[14], S[15]);
+    const uint offset = uint(P[P_FW]) * uint(P[P_FH]);
+    const vec2 xy = clamp(uv * vec2(size) - 0.5, vec2(0), vec2(size - 1u));
+    const uvec2 p = uvec2(xy), q = min(p + 1u, size - 1u);
+    const vec2 f = fract(xy);
+    return mix(mix(export_pixel(p, size.x, offset), export_pixel(uvec2(q.x, p.y), size.x, offset), f.x),
+               mix(export_pixel(uvec2(p.x, q.y), size.x, offset), export_pixel(q, size.x, offset), f.x), f.y);
+}
+
 // The upstream flare samples the interior of the gate. Resample those
 // coordinates into Film Edge's cropped and oriented sRGB source proxy.
 vec3 sample_frame(float fx, float fy, uint w, uint h) {
     if (w == 0u || h == 0u) return vec3(0);
     const vec2 st = (vec2(fx, fy) + 0.5) * P[P_PX] + vec2(P[P_GS0], P[P_GT0]);
-    const vec2 uv = vec2(dot(st, vec2(S[8], S[9])) + S[10], dot(st, vec2(S[11], S[12])) + S[13]);
+    const vec2 uv = source_uv(st);
     const vec2 xy = clamp(uv * vec2(w, h) - 0.5, vec2(0), vec2(w - 1u, h - 1u));
     const uvec2 p = uvec2(xy), q = min(p + 1u, uvec2(w - 1u, h - 1u));
     const vec2 f = fract(xy);
@@ -65,14 +86,21 @@ void main() {
     const float gate = penumbra(d, P[P_PENUMBRA]);
     const float body = film_alpha(st);
     const bool holeBacking = P[P_PERFORATED] > 0.5 && S[0] <= 0.5;
+    const bool composite = S[14] > 0.0;
     const vec3 base = vec3(S[3], S[4], S[5]);
-    layers[dst + 2u] = packUnorm4x8(vec4(gate, body, 0.0, 0.0));
+    const uint coverage = packUnorm4x8(vec4(gate, body, 0.0, 0.0));
+    if (!composite) layers[dst + 2u] = coverage;
 
     const vec4 mark = mask[i];
     // Fully covered pixels deep inside an opaque photo only need a flat layer.
     if (S[7] > 0.5 && d < -max(0.25, 2.0 * P[P_PX]) && gate >= 1.0 && body >= 1.0 && mark.a == 0.0) {
-        layers[dst] = packUnorm4x8(vec4(display_rgb(base).bgr, 1.0));
-        layers[dst + 1u] = 0u;
+        if (composite) {
+            const vec4 src = sample_export(st);
+            layers[i] = packUnorm4x8(vec4(src.rgb + (1.0 - src.a) * display_rgb(base), 1.0));
+        } else {
+            layers[dst] = packUnorm4x8(vec4(display_rgb(base).bgr, 1.0));
+            layers[dst + 1u] = 0u;
+        }
         return;
     }
 
@@ -85,7 +113,7 @@ void main() {
     vec3 c = rebate + (1.0 - rebate) * (1.0 - exp(-pow(exposure, vec3(S[6]))));
     vec3 light = vec3(P[P_LIGHT_R], P[P_LIGHT_G], P[P_LIGHT_B]);
     hole_light(st, c, light);
-    layers[dst] = packUnorm4x8(vec4(display_rgb(c).bgr, 1.0));
+    const uint background = packUnorm4x8(vec4(display_rgb(c).bgr, 1.0));
 
     float alpha = 1.0 - exp(-3.0 * mark.a * S[2]);
     vec3 foreground = min(vec3(1), vec3(1.0, 0.40, 0.13) * sqrt(max(0.05, S[2])));
@@ -94,5 +122,19 @@ void main() {
         foreground = combined > 0.0 ? (display_rgb(light) * holeAlpha + foreground * alpha * body) / combined : vec3(0);
         alpha = combined;
     }
-    layers[dst + 1u] = packUnorm4x8(vec4(foreground.bgr, alpha));
+    const uint overlay = packUnorm4x8(vec4(foreground.bgr, alpha));
+    if (!composite) {
+        layers[dst] = background;
+        layers[dst + 1u] = overlay;
+        return;
+    }
+
+    // Match the layer compositor's 8-bit masks and encoded-sRGB over operator.
+    const vec2 masks = unpackUnorm4x8(coverage).rg;
+    const vec4 src = masks.r > 0.0 ? sample_export(st) * masks.r : vec4(0);
+    const vec3 photoOverBase = src.rgb + (1.0 - src.a) * unpackUnorm4x8(background).bgr;
+    const vec4 front = unpackUnorm4x8(overlay);
+    const float opacity = P[P_PERFORATED] > 0.5 && S[0] > 0.5 ? masks.g : 1.0;
+    const vec3 result = mix(photoOverBase, front.bgr, front.a);
+    layers[i] = packUnorm4x8(vec4(opacity == 0.0 ? vec3(0) : result, opacity));
 }

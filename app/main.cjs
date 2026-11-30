@@ -21,7 +21,7 @@ app.commandLine.appendSwitch('disk-cache-dir',path.join(dataDir,'cache'));app.co
 const {catalog}=require('../src/settings.cjs');
 const images=require('../src/images.cjs');
 const {BatchExporter}=require('../src/batch.cjs');
-const batch=new BatchExporter(images.exportImage);
+const batch=new BatchExporter(images.exportImage,images.exportBatchOptions);
 const {Preferences}=require('../src/preferences.cjs');
 const records=new Map();let win,choosingOutput=false,lastExportDirectory;
 const stateFile=path.join(dataDir,'preferences.json');
@@ -120,6 +120,7 @@ app.whenReady().then(async()=>{
     if(process.platform==='win32'&&app.isPackaged){
       const addonDir=path.resolve(__dirname,'../node_modules/@img',`sharp-win32-${process.arch}`);
       if(!sharpBinary?.startsWith(addonDir+path.sep))throw new Error('Bundled Windows Sharp addon was not loaded');
+      if(process.arch==='x64'&&outputs.some(output=>output.compositor!=='vulkan'))throw new Error('Windows GPU export compositing was not used');
     }
     const report={version:app.getVersion(),electron:process.versions.electron,platform:process.platform,arch:process.arch,packaged:app.isPackaged,sharp:{version:versions.sharp,libvips:versions.vips,binary:sharpBinary},native:require('../src/native-material.cjs').getInfo(),paths:{workspace,userData:app.getPath('userData'),sessionData:app.getPath('sessionData'),temp:app.getPath('temp'),logs:app.getPath('logs'),crashDumps:app.getPath('crashDumps'),defaultOutput:preferences.defaultOutput},outputs};
     for(const p of Object.values(report.paths))if(!p.startsWith(workspace+path.sep)&&p!==workspace)throw new Error('A runtime data directory escaped the workspace: '+p);

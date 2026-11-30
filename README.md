@@ -1,6 +1,6 @@
 # Film Edge
 
-Film Edge 是一个完全本地运行的胶片边框工具，使用 SpektraLab 的片边布局、字模与渲染代码。**0.3.3** 为 Windows x64 增加 Vulkan 片边渲染。Apple 芯片 Mac 使用 Metal 和 CoreText。
+Film Edge 是一个完全本地运行的胶片边框工具，使用 SpektraLab 的片边布局、字模与渲染代码。**0.3.4** 为 Windows x64 增加 GPU 导出合成与并行批量导出。Apple 芯片 Mac 使用 Metal 和 CoreText。
 
 ## 使用
 
@@ -13,7 +13,7 @@ Film Edge 是一个完全本地运行的胶片边框工具，使用 SpektraLab �
 
 macOS 包要求 macOS 13 或更新版本，应用管理的数据和默认导出位于外置工作区。Windows 便携版以 EXE 所在目录为工作区，运行时自带 Electron 和 Sharp，可移动整个目录后直接打开。
 
-导出默认在工作区 `exports/`，也可自选保存位置。更改目录不会搬动已有照片；单张和批量导出均使用当前保存位置，批量进行中暂不能更改。原照片只读；遇到同名文件自动另存。批量导出默认按列表顺序递增帧号，支持取消剩余任务。每张照片保留独立构图；保存配方可重复使用胶卷与片边参数。
+导出默认在工作区 `exports/`，也可自选保存位置。单张和批量导出均使用当前保存位置。原照片只读，遇到同名文件会按顺序另存。批量导出按列表顺序递增帧号，每张照片保留独立构图。Windows 资源充足时最多同时导出两张，大图逐张处理。点击取消会完成已经开始的导出，并跳过尚未开始的照片。
 
 ## 当前范围
 
@@ -26,7 +26,7 @@ macOS 包要求 macOS 13 或更新版本，应用管理的数据和默认导出�
 
 Windows 原生渲染使用 SpektraLab 的 Vulkan 后端、片门与齿孔着色器、字形覆盖率栅格和印字扩散代码。片门的散射光会采样当前构图的照片边缘。Windows 使用上游支持的 Nimbus 字体及原项目的 Fuji、Ilford 点阵字模。macOS 使用原版 `overscan.metal` 和系统 CoreText 字体。两个平台共享片边布局、色相校准和导出的图层合成。
 
-Film Edge 给已调好色的照片加框。全尺寸导出将照片、片门遮罩、片基和前景写入独立图层文件，完成后清理临时图层。片边显影采用校准过的色彩响应。Vulkan 或 Metal 不可用时，应用使用共享 SVG 兼容路径。参见 [来源与修改说明](NOTICE.md)。
+Film Edge 给已调好色的照片加框。Windows 默认由 Vulkan 合成照片和片边，再由 Sharp 编码。带漏光或相邻电影帧的构图、超出 GPU 合成预算的图片，以及原生渲染不可用的情况，会使用写入独立图层文件的 SVG 合成路径。两种路径完成后均清理临时文件。片边显影采用校准过的色彩响应。参见 [来源与修改说明](NOTICE.md)。
 
 ## 文件与磁盘
 
@@ -90,20 +90,37 @@ node scripts/package.cjs win32 x64
 node scripts/verify-build.cjs win32 x64
 ```
 
-构建产物位于 `dist/Film Edge-win32-x64/Film Edge.exe` 和 `dist/Film-Edge-0.3.3-Windows-x64.zip`。便携包自带渲染器和字库，原生片边需要 Vulkan 驱动。将 ZIP 完整解压后双击 EXE。源码位于 `windows-port` 分支。
+构建产物位于 `dist/Film Edge-win32-x64/Film Edge.exe` 和 `dist/Film-Edge-0.3.4-Windows-x64.zip`。便携包自带渲染器和字库，原生片边需要 Vulkan 驱动。将 ZIP 完整解压后双击 EXE。源码位于 `windows-port` 分支。
 
-- 本机 EXE 位于 `../Windows 便携版/Film Edge 0.3.3-win32-x64/Film Edge.exe`
-- 本机 ZIP 位于 `../Windows 便携版/Film-Edge-0.3.3-Windows-x64.zip`
+- 本机 EXE 位于 `../Windows 便携版/Film Edge 0.3.4-win32-x64/Film Edge.exe`
+- 本机 ZIP 位于 `../Windows 便携版/Film-Edge-0.3.4-Windows-x64.zip`
 
 把完整应用目录移走后，可以把新目录作为 `node scripts/verify-build.cjs win32 x64` 的最后一个参数，再运行一次包内自检。
 
 #### Windows 实测
 
-验证环境为 **Windows 11 25H2 x64，内部版本 26200.9974**，配备 NVIDIA GeForce RTX 5070 Ti Laptop GPU。开发工具为 Node.js 22.12.0、npm 10.9.0 和 Python 3.12.10。包内自检要求加载 `@img/sharp-win32-x64` 和 Vulkan 渲染器，并记录 JPEG、PNG、TIFF 的导出结果与便携数据路径。
+验证环境为 **Windows 11 25H2 x64，内部版本 26200.9974**，配备 NVIDIA GeForce RTX 5070 Ti Laptop GPU。开发工具为 Node.js 22.12.0、npm 10.9.0 和 Python 3.12.10。包内自检要求加载 `@img/sharp-win32-x64`，确认 JPEG、PNG、TIFF 实际使用 Vulkan 合成，并记录便携数据路径。
+
+0.3.4 通过 36 项测试，覆盖导出尺寸、EXIF 方向、透明源图、透明齿孔、并行同名保存和取消。
 
 0.3.3 通过 32 项共享测试。开发版和解压到源码外的便携版均加载了 Vulkan 与 Sharp 0.35.5（libvips 8.18.7）。包内实测 JPEG、PNG 和 LZW TIFF 都带 sRGB 配置且为 8 bit。PNG/TIFF 的齿孔透明，JPEG 使用暖白。以 6000 × 4000 的合成图导出了 6227 × 5761 的全尺寸 JPEG，另验证了两张照片批量导出、原图哈希与临时图层清理。
 
-0.3.2 的便携版验收覆盖资源管理器拖放、原图切换、裁切取消与应用、单张和批量导出、自选保存位置重启恢复，以及完整应用从 D 盘复制到 C 盘。0.3.3 沿用同一便携工作区和图层合成入口。
+0.3.2 的便携版验收覆盖资源管理器拖放、原图切换、裁切取消与应用、单张和批量导出、自选保存位置重启恢复，以及完整应用从 D 盘复制到 C 盘。
+
+#### 导出计时
+
+用演示图生成 6000 × 4000 的输入，输出全尺寸 135 片边为 6227 × 5761。两版在同一台机器上预热后使用相同输入、构图和编码设置。单张采用两次中较短的耗时。0.3.4 的批量耗时取两次平均。
+
+| 任务 | 0.3.3 | 0.3.4 |
+| --- | ---: | ---: |
+| 单张 JPEG 全尺寸 | 8.36 秒 | 1.25 秒 |
+| 单张 PNG 全尺寸 | 13.12 秒 | 2.54 秒 |
+| 单张 LZW TIFF 全尺寸 | 12.71 秒 | 2.19 秒 |
+| 单张 JPEG 最长边 2048 | 1.41 秒 | 0.27 秒 |
+| 四张 JPEG 全尺寸 | 35.94 秒 | 3.96 秒 |
+| 四张 PNG 全尺寸 | 53.07 秒 | 6.26 秒 |
+
+在 0.3.4 上，四张 JPEG 从逐张处理的 5.63 秒缩短到并行时的 3.96 秒，PNG 从 9.93 秒缩短到 6.26 秒。单张全尺寸 PNG 和 TIFF 与原版对比时，透明通道逐像素一致，完全不透明区域的颜色通道平均相差约 0.20 / 255。
 
 #### 片边印字与散射
 

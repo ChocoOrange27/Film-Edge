@@ -18,3 +18,44 @@ test('a failed frame is reported while later frames continue, and concurrent bat
   const result=await batch.run([{id:'bad'},{id:'ok'}],id=>({id,name:id}),'/exports',p=>progress.push(p.done));
   assert.deepEqual(result.errors,[{name:'bad',message:'Damaged TIFF'}]);assert.deepEqual(result.completed,[{file:'ok'}]);assert.equal(progress.at(-1),2);assert.equal(batch.running,false);
 });
+
+test('parallel cancellation drains the two active exports and keeps queue order',{timeout:3000},async()=>{
+  const first=Promise.withResolvers(),second=Promise.withResolvers(),bothStarted=Promise.withResolvers(),oneDone=Promise.withResolvers();
+  const started=[],progress=[];
+  const batch=new BatchExporter(async record=>{
+    started.push(record.id);
+    if(started.length===2)bothStarted.resolve();
+    if(record.id==='a')await first.promise;
+    if(record.id==='b')await second.promise;
+    return {file:record.id};
+  },{parallel:2});
+  const result=batch.run(['a','b','c'].map(id=>({id})),id=>({id,name:id}),'/exports',event=>{
+    progress.push(event.done);
+    if(event.done===1)oneDone.resolve();
+  });
+  await bothStarted.promise;
+  second.resolve();
+  await oneDone.promise;
+  batch.cancel();
+  first.resolve();
+  const summary=await result;
+  assert.deepEqual(started,['a','b']);
+  assert.deepEqual(summary.completed,[{file:'a'},{file:'b'}]);
+  assert.deepEqual(progress,[0,0,1,2]);
+  assert.equal(summary.cancelled,true);
+});
+
+test('a memory-intensive export runs without overlapping smaller exports',async()=>{
+  const active=new Set();
+  const batch=new BatchExporter(async record=>{
+    active.add(record.id);
+    await Promise.resolve();
+    if(record.id==='large')assert.equal(active.size,1);
+    else assert.ok(!active.has('large'));
+    active.delete(record.id);
+    return {file:record.id};
+  },{parallel:2,canOverlap:record=>record.id!=='large'});
+  const result=await batch.run(['a','large','b'].map(id=>({id})),id=>({id,name:id}),'/exports');
+  assert.deepEqual(result.errors,[]);
+  assert.deepEqual(result.completed.map(entry=>entry.file),['a','large','b']);
+});

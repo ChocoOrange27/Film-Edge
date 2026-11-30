@@ -242,7 +242,7 @@ function bind(){
   $('showFrame').addEventListener('click',()=>{compare=false;setCompare();});$('showOriginal').addEventListener('click',()=>{compare=true;setCompare();});
   $('applyAll').addEventListener('click',()=>{if(!current())return;const s=current().settings;for(const item of items){if(item.id===selectedId)continue;const own=item.settings;item.settings={...copy(s),frameSeed:own.frameSeed,cropX:own.cropX,cropY:own.cropY,zoom:own.zoom,orientation:own.orientation,rotation:own.rotation};}notify(`已将样式应用到 ${items.length} 张照片，保留各自构图`);});
   $('exportCurrent').addEventListener('click',()=>exportPhotos(false));$('exportAll').addEventListener('click',()=>exportPhotos(true));
-  $('cancelExport').addEventListener('click',()=>{api.cancelExport();$('cancelExport').disabled=true;$('progressText').textContent='完成当前照片后停止…';});
+  $('cancelExport').addEventListener('click',()=>{api.cancelExport();$('cancelExport').disabled=true;$('progressText').textContent='完成正在导出的照片后停止…';});
   $('chooseOutput').addEventListener('click',chooseOutput);
   for(const id of ['openExportsTop','outputLocation'])$(id).addEventListener('click',()=>api.openExports().catch(e=>notify(e.message,true)));
   $('toastAction').addEventListener('click',()=>api.openExports(true).catch(e=>notify(e.message,true)));
@@ -253,7 +253,11 @@ function bind(){
   $('presetSelect').addEventListener('change',()=>{const preset=presets.find(p=>p.id===$('presetSelect').value);if(!preset||!current())return;remember();const own=current().settings;current().settings={...copy(preset.settings),frameSeed:own.frameSeed,cropX:own.cropX,cropY:own.cropY,zoom:own.zoom};activePreset=preset.id;refreshControls();schedulePreview(0);persist();});
   $('deletePreset').addEventListener('click',()=>{const p=presets.find(x=>x.id===activePreset);presets=presets.filter(x=>x.id!==activePreset);activePreset='';refreshPresets();persist();if(p)notify(`已删除配方「${p.name}」`);});
   for(const id of ['closeErrorDialog','dismissErrors'])$(id).addEventListener('click',()=>$('errorDialog').close());
-  api.onProgress(value=>{$('progressBar').max=value.total;$('progressBar').value=value.done;$('progressText').textContent=`导出 ${value.done} / ${value.total} · ${value.name}`;});
+  api.onProgress(value=>{
+    $('progressBar').max=value.total;
+    $('progressBar').value=value.done;
+    if(!$('cancelExport').disabled)$('progressText').textContent=`导出 ${value.done} / ${value.total} · ${value.name}`;
+  });
   api.onMenu(action=>{if(action==='import')importImages();if(action==='folder')importImages(true);if(action==='export')exportPhotos(false);if(action==='exportAll')exportPhotos(true);if(action==='chooseOutput')chooseOutput();if(action==='openExports')api.openExports().catch(e=>notify(e.message,true));if(action==='compare'){compare=!compare;setCompare();}});
   document.addEventListener('keydown',e=>{
     if(cropDraft){if(e.key==='Escape'){e.preventDefault();leaveCrop(false);}else if((e.metaKey||e.ctrlKey)&&e.key==='z'){e.preventDefault();undo();}else if(e.key==='Enter'&&!e.target.matches('input')){e.preventDefault();leaveCrop(true);}return;}

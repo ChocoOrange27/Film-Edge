@@ -57,9 +57,41 @@ test('crop position changes the exported photo, and solid photo colour is preser
   const pa=await pixel(a.file,Math.floor(a.width/2),Math.floor(a.height/2)),pb=await pixel(b.file,Math.floor(b.width/2),Math.floor(b.height/2));
   assert.ok(pa[0]>200&&pa[2]<60,'rightward photo pan reveals red half');assert.ok(pb[2]>200&&pb[0]<60,'leftward photo pan reveals blue half');
 });
+test('transparent source pixels expose the film base without leaking their RGB',async()=>{
+  const width=240,height=240,bytes=Buffer.alloc(width*height*4);
+  for(let i=0;i<bytes.length;i+=4){
+    bytes[i]=240;bytes[i+1]=32;bytes[i+2]=22;
+    bytes[i+3]=(i/4)%width<width/2?255:0;
+  }
+  const file=path.join(root,'transparent-source.png');
+  await sharp(bytes,{raw:{width,height,channels:4}}).png().toFile(file);
+  const record=await readImage(file);
+  const out=await exportImage(record,{format:'120_6x6',exportFormat:'png',showText:false,fog:0},root);
+  const mid=Math.floor(out.height/2);
+  const left=await pixel(out.file,Math.floor(out.width*.3),mid);
+  const right=await pixel(out.file,Math.floor(out.width*.7),mid);
+  assert.deepEqual(left,[240,32,22,255]);
+  assert.ok(right.slice(0,3).every(channel=>channel<40));
+  assert.equal(right[3],255);
+});
 test('a second export keeps the first file intact and does not leave temporary files',async()=>{
   const record=await fixture('duplicate-source.png');const a=await exportImage(record,{exportFormat:'png'},root);const content=await fs.readFile(a.file);const b=await exportImage(record,{exportFormat:'png'},root);assert.notEqual(a.file,b.file);assert.deepEqual(await fs.readFile(a.file),content);
   const temp=(await fs.readdir(root)).filter(n=>n.endsWith('.tmp'));assert.deepEqual(temp,[]);
+});
+test('parallel exports reserve duplicate names in the order they enter the queue',async()=>{
+  const directory=await fs.mkdtemp(path.join(root,'parallel-'));
+  try{
+    const record=await fixture('parallel-source.png');
+    const options={exportFormat:'png',exportSuffix:'_parallel'};
+    const [first,second]=await Promise.all([
+      exportImage(record,{...options,longEdge:0},directory),
+      exportImage(record,{...options,longEdge:100},directory),
+    ]);
+    assert.equal(first.name,'parallel-source_parallel.png');
+    assert.equal(second.name,'parallel-source_parallel_2.png');
+    assert.ok(first.width>second.width);
+    assert.deepEqual((await fs.readdir(directory)).sort(),[first.name,second.name].sort());
+  }finally{await fs.rm(directory,{recursive:true,force:true});}
 });
 test('folder import finds supported photos and rejects corrupt images',async()=>{
   await fixture('folder photo.jpeg','jpeg');await fs.writeFile(path.join(root,'corrupt.tiff'),'not an image');
