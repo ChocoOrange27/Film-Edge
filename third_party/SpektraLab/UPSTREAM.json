@@ -1,0 +1,22 @@
+{
+  "repository": "https://github.com/JamesQiu2005/SpektraLab",
+  "revision": "f61769b6779632497cb9c457945326c8de45436e",
+  "license": "GPL-3.0-or-later",
+  "files": {
+    "app/SpektraLab/Sources/FilmEdge/FilmGeometry.swift": "65b6794efea16e59d77abc3a0d79db4297429777",
+    "app/SpektraLab/Sources/FilmEdge/FilmLayout.swift": "e9f2d1485033fd268da0fb648395cf5817c3e00c",
+    "app/SpektraLab/Sources/FilmEdge/FilmEdgeStock.swift": "f66a3576069a41d956bb2f8b70a7cb6cb9ed6f3c",
+    "app/SpektraLab/Sources/FilmEdge/FilmCanvasView.swift": "06bbc01f3ee0a1c69b6888e151095b6a804b0e4e",
+    "app/SpektraLab/Sources/Model/FilmEdge.swift": "1100369ee989a8c78350e326f77df99b52a3f5b9",
+    "app/SpektraLab/Resources/StockCatalog.json": "339415aba65ce66b85993a241417a0a22679433e",
+    "app/SpektraLab/tools/overscan_formats.json": "348f008fa0eabfd841b34c19a9ea090f3b11e996",
+    "engine/src/pipeline/overscan.cpp": "46eaabacb0c400ac9c0b7fe8627102cc4e4707b3",
+    "engine/src/shaders/overscan.metal": "618a89f5f5975742d98ef49c0473382207508804",
+    "license/NOTICE.md": "7c92da7e8234ae39ab92f8fcd8e1064d01d767db"
+  },
+  "rootLicenseGitBlob": "f288702d2fa16d3cdf0035b15a9fcbc552cd88e7",
+  "demo": {
+    "source": "app/SpektraLab/SampleSources/overscan/plain_street.jpg",
+    "gitBlob": "e2edf0dbc8ca9f27d358716a270c5af4c5406c23"
+  }
+}

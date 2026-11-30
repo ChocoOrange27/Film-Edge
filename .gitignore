@@ -1,0 +1,11 @@
+node_modules/
+.cache/
+.tmp/
+.film-edge-data/
+dist/
+exports/
+test-output/
+/assets/bin/
+/assets/shaders/surface.metal
+*.log
+.DS_Store

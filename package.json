@@ -1,0 +1,27 @@
+{
+  "name": "film-edge",
+  "productName": "Film Edge",
+  "version": "0.3.2",
+  "description": "Offline macOS film border studio with a shared rendering core, derived from SpektraLab",
+  "license": "GPL-3.0-or-later",
+  "private": true,
+  "main": "app/main.cjs",
+  "scripts": {
+    "start": "node scripts/run.cjs",
+    "test": "node scripts/test.cjs",
+    "prepare:assets": "node scripts/prepare-assets.cjs",
+    "build:mac": "node scripts/package.cjs darwin arm64",
+    "build:native": "node scripts/build-native.cjs",
+    "build:dmg": "node scripts/dmg.cjs arm64",
+    "measure:size": "node scripts/measure-size.cjs arm64"
+  },
+  "dependencies": {
+    "@fontsource/arimo": "5.3.0",
+    "opentype.js": "2.0.0",
+    "sharp": "0.35.5"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.0",
+    "electron": "45.3.3"
+  }
+}
