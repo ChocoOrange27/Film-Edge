@@ -3,12 +3,21 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const {Preferences}=require('../src/preferences.cjs');
-const base=path.resolve('test-output/preferences');
+const base=path.resolve('.tmp/preferences-test');
 async function fixture(t){const dir=await fs.mkdtemp(base+'-');t.after(()=>fs.rm(dir,{recursive:true,force:true}));return{dir,file:path.join(dir,'preferences.json'),fallback:path.join(dir,'exports')};}
 test('old preferences migrate without losing recipes and use the workspace export default',async t=>{
   const {file,fallback}=await fixture(t);await fs.writeFile(file,JSON.stringify({settings:{quality:88},presets:[{id:'mine',name:'我的配方',settings:{zoom:1.5}}]}));
   const prefs=new Preferences(file,fallback);assert.equal(prefs.outputDir,fallback);assert.equal(prefs.snapshot().settings.quality,88);assert.equal(prefs.snapshot().presets[0].name,'我的配方');
   await prefs.update({outputDir:'relative/folder'});assert.equal(prefs.outputDir,fallback);
+});
+test('the default export directory follows saved preferences to a new workspace',async t=>{
+  const {file,fallback,dir}=await fixture(t);
+  const prefs=new Preferences(file,fallback);
+  await prefs.update({settings:{quality:93}});
+  const movedDefault=path.join(dir,'移出的应用','exports');
+  const moved=new Preferences(file,movedDefault);
+  assert.equal(moved.outputDir,movedDefault);
+  assert.equal(moved.snapshot().settings.quality,93);
 });
 test('a chosen folder survives overlapping recipe saves and a restart, including Chinese and spaces',async t=>{
   const {file,fallback,dir}=await fixture(t);const chosen=path.join(dir,'照片导出 A'),prefs=new Preferences(file,fallback);

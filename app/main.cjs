@@ -9,7 +9,10 @@ const dataDir=path.join(workspace,'.film-edge-data'),tempDir=path.join(workspace
 process.env.FILM_EDGE_WORKSPACE=workspace;
 try{for(const dir of [dataDir,tempDir,path.join(dataDir,'cache'),path.join(dataDir,'logs'),path.join(dataDir,'crashes')])fs.mkdirSync(dir,{recursive:true});}
 catch(error){
-  app.whenReady().then(()=>{dialog.showErrorBox('请先将应用复制到可写的文件夹',`请将 Film Edge.app 从 DMG 复制到外置磁盘或工作区中的可写文件夹，再打开。\n\n无法创建数据目录：${dataDir}\n${error.message}`);app.exit(1);});
+  const instructions=process.platform==='win32'
+    ?'请将完整的 Film Edge 应用目录解压或复制到可写的文件夹，再打开 Film Edge.exe。'
+    :'请将 Film Edge.app 从 DMG 复制到外置磁盘或工作区中的可写文件夹，再打开。';
+  app.whenReady().then(()=>{dialog.showErrorBox('请先将应用复制到可写的文件夹',`${instructions}\n\n无法创建数据目录：${dataDir}\n${error.message}`);app.exit(1);});
   return;
 }
 for(const key of ['TMPDIR','TMP','TEMP'])process.env[key]=tempDir;
@@ -112,7 +115,13 @@ app.whenReady().then(async()=>{
     const target=path.join(workspace,'test-output/packaged-verification');await fsp.mkdir(target,{recursive:true});
     const record=await images.readImage(path.join(__dirname,'../assets/demo-street.jpg'),'verification',true),outputs=[];
     for(const exportFormat of ['jpeg','png','tiff'])outputs.push(await images.exportImage(record,{exportFormat,holes:'transparent',longEdge:1200},target));
-    const report={version:app.getVersion(),platform:process.platform,arch:process.arch,packaged:app.isPackaged,native:require('../src/native-material.cjs').getInfo(),paths:{workspace,userData:app.getPath('userData'),sessionData:app.getPath('sessionData'),temp:app.getPath('temp'),logs:app.getPath('logs'),crashDumps:app.getPath('crashDumps')},outputs};
+    const {versions}=require('sharp');
+    const sharpBinary=Object.keys(require.cache).find(file=>/^sharp.*\.node$/.test(path.basename(file)));
+    if(process.platform==='win32'&&app.isPackaged){
+      const addonDir=path.resolve(__dirname,'../node_modules/@img',`sharp-win32-${process.arch}`);
+      if(!sharpBinary?.startsWith(addonDir+path.sep))throw new Error('Bundled Windows Sharp addon was not loaded');
+    }
+    const report={version:app.getVersion(),electron:process.versions.electron,platform:process.platform,arch:process.arch,packaged:app.isPackaged,sharp:{version:versions.sharp,libvips:versions.vips,binary:sharpBinary},native:require('../src/native-material.cjs').getInfo(),paths:{workspace,userData:app.getPath('userData'),sessionData:app.getPath('sessionData'),temp:app.getPath('temp'),logs:app.getPath('logs'),crashDumps:app.getPath('crashDumps'),defaultOutput:preferences.defaultOutput},outputs};
     for(const p of Object.values(report.paths))if(!p.startsWith(workspace+path.sep)&&p!==workspace)throw new Error('A runtime data directory escaped the workspace: '+p);
     await fsp.writeFile(path.join(target,'report.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));app.quit();
   }else await createWindow();

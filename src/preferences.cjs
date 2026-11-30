@@ -22,7 +22,8 @@ class Preferences {
     const pending=this.queue.catch(()=>{}).then(async()=>{
       const next=clean({...this.value,...input},this.defaultOutput);
       const temporary=this.file+'.'+crypto.randomUUID()+'.tmp';
-      try{await fsp.writeFile(temporary,JSON.stringify(next,null,2));await fsp.rename(temporary,this.file);this.value=next;return this.snapshot();}
+      const saved={...next,outputDir:next.outputDir===this.defaultOutput?undefined:next.outputDir};
+      try{await fsp.writeFile(temporary,JSON.stringify(saved,null,2));await fsp.rename(temporary,this.file);this.value=next;return this.snapshot();}
       finally{await fsp.rm(temporary,{force:true}).catch(()=>{});}
     });
     this.queue=pending;return pending;

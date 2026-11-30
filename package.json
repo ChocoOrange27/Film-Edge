@@ -2,7 +2,7 @@
   "name": "film-edge",
   "productName": "Film Edge",
   "version": "0.3.2",
-  "description": "Offline macOS film border studio with a shared rendering core, derived from SpektraLab",
+  "description": "Offline film border studio with a shared rendering core, derived from SpektraLab",
   "license": "GPL-3.0-or-later",
   "private": true,
   "main": "app/main.cjs",

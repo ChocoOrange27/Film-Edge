@@ -281,7 +281,10 @@ function bind(){
 }
 async function start(){
   try{
-    bootInfo=await api.bootstrap();({catalog,defaults,presets,demo}=bootInfo);document.body.classList.toggle('mac',bootInfo.platform==='darwin');
+    bootInfo=await api.bootstrap();({catalog,defaults,presets,demo}=bootInfo);
+    const isMac=bootInfo.platform==='darwin';
+    document.body.classList.toggle('mac',isMac);
+    $('addPhotos').title=`导入照片 · ${isMac?'⌘O':'Ctrl+O'}`;
     showOutputDirectory(bootInfo.outputDir);fillCatalog();bind();items=[{...demo,settings:copy(defaults)}];select(demo.id);
   }catch(e){$('currentName').textContent='启动未完成';notify(`启动失败：${e.message}`,true);}
 }
