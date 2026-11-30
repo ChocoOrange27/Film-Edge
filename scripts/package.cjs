@@ -11,11 +11,20 @@ function run(command,args,options={}){
   if(result.status!==0)throw new Error(`${command} failed (${result.signal??result.status})`);
 }
 (async()=>{
-  if(platform==='darwin')run(process.execPath,[path.join(root,'scripts/build-native.cjs'),arch]);
+  const windowsWorker=platform==='win32'&&arch==='x64';
+  if(windowsWorker&&process.platform!=='win32')throw new Error('Build the Windows x64 Vulkan worker and package on Windows.');
+  if(platform==='darwin'||windowsWorker){
+    run(process.execPath,[path.join(root,'scripts/build-native.cjs'),arch]);
+  }
   const stage=path.join(root,'.tmp',`package-${platform}-${arch}`);
   await fs.mkdir(stage,{recursive:true});
   // Install the locked production dependencies for the target platform.
-  for(const dir of ['app','src','assets','native','third_party','docs']){await fs.rm(path.join(stage,dir),{recursive:true,force:true});await fs.cp(path.join(root,dir),path.join(stage,dir),{recursive:true});}
+  const skip=(windowsWorker?['assets/bin/FilmEdgeRenderer','assets/shaders/surface.metal']:['assets/bin/win32-x64','assets/shaders/win32-x64'])
+    .map(relative=>path.join(root,relative));
+  for(const dir of ['app','src','assets','native','third_party','docs']){
+    await fs.rm(path.join(stage,dir),{recursive:true,force:true});
+    await fs.cp(path.join(root,dir),path.join(stage,dir),{recursive:true,filter:file=>!skip.includes(file)});
+  }
   for(const file of ['LICENSE','NOTICE.md','README.md','package.json','package-lock.json'])await fs.copyFile(path.join(root,file),path.join(stage,file));
   const pkg=require('../package.json');
   const installRecord=path.join(stage,'film-edge.install.json');

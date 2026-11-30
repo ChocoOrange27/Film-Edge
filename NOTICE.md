@@ -70,6 +70,26 @@ Changes made on 2026-11-29 (0.3.2):
   ink together and uses the upstream highlight tint at the edge of a hole.
 - This release runs directly from the external workspace.
 
+Changes made on 2026-11-30 (0.3.3):
+
+- Added a Windows x64 worker using the original Vulkan compute backend, film
+  geometry helpers, and off-Apple imprint rasteriser from SpektraLab revision
+  `e6fdcdb79c9b1e114e38f2ab12a505152d6e632f`. Files and upstream licences are
+  pinned in `third_party/SpektraLab-Windows/UPSTREAM.json` and the adjacent
+  directories.
+- The build registers a Film Edge kernel in a generated copy of the Vulkan
+  backend. It compiles the original shader helpers and extracts the unmodified
+  portions for hole light, gate flare, edge fog and imprint diffusion.
+- The worker streams PNG layers through Windows Imaging Component. Film Edge
+  supplies the existing layout, samples the developed photo for gate flare,
+  and composites the layers with the existing sRGB photo.
+- Fixed invalid coordinates in SVG glyph paths and selected the Film Edge page's
+  Kodak-style 120 layout for CineStill. Calibrated the CineStill 120 print and
+  rebate colours using Vision 2383 references.
+- Windows font assets are unmodified Nimbus Sans and Nimbus Mono PS, distributed
+  under AGPL-3.0 with its font exception. See `assets/fonts/spektra/LICENSE`
+  and `assets/fonts/spektra/COPYING`. [Artifex URW Base35 sources](https://github.com/ArtifexSoftware/urw-base35-fonts/tree/3c0ba3b5687632dfc66526544a4e811fe0ec0cd9).
+
 Selected unmodified upstream files are in `third_party/SpektraLab/`, with
 their original comments and notice. `scripts/extract-upstream.py` produces
 `src/upstream-data.json` directly from them. The demo photo is copied from

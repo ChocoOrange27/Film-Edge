@@ -1,5 +1,5 @@
-// Port of FilmLayout.imprints/dateMarks. Typography uses bundled OFL Arimo
-// outlines in place of platform Helvetica; Fuji/matrix faces are upstream's.
+// Port of FilmLayout.imprints/dateMarks. Measurements use the bundled faces.
+// Fuji and matrix glyphs come from the original film-edge tables.
 const {SplitMix64:Rng}=require('./random.cjs');
 const {rect,dotRows,dotsText,matrixText,fitWords,dxBits,dxTracks,sevenSegment,sevenWidth,dateDots}=require('./glyphs.cjs');
 const {textWidth}=require('./type.cjs');
@@ -7,7 +7,8 @@ const {faces}=require('./upstream-data.json');
 const tx=(text,s,t,cap=1.22,hscale=1,trackingMM=.06,weight='bold',scaleAdvances=false)=>({type:'text',text,s,t,sizeMM:cap/.714,hscale,trackingMM,weight,scaleAdvances});
 const fitText=(text,slot,size,tracking)=>{const n=Math.floor(Math.max(1,slot/(.68*size+tracking)));if(text.length<=n)return text;const c=text.lastIndexOf(' ',n);return text.slice(0,c>0?c:n);};
 function imprints(L) {
-  const o=L.request,stock=L.stock,look=stock.id==='cinestill_800t'?{...stock.look,k135:'cinestill',k120:'cinestill'}:stock.look,cam=BigInt(o.cameraSeed>>>0),frm=BigInt(o.frameSeed>>>0),rf=new Rng(Rng.stream(frm^(cam<<32n),3,7));
+  // Use the Film Edge page's 120 schedule for CineStill and keep the engine's 135 layout.
+  const o=L.request,stock=L.stock,look=stock.id==='cinestill_800t'?{...stock.look,k135:'cinestill'}:stock.look,cam=BigInt(o.cameraSeed>>>0),frm=BigInt(o.frameSeed>>>0),rf=new Rng(Rng.stream(frm^(cam<<32n),3,7));
   const edgeText=o.showText?(o.edgeText||stock.edgeWords[L.fmt.group==='120'?1:0]):'';
   const span=.75*L.canvas.width*L.px,sMin=L.cs-span,sMax=L.cs+span,top=[],bot=[],W=L.filmW;
   if(L.cine)return;
@@ -96,15 +97,6 @@ function imprints(L) {
         dotRows(faces.tack,{s0:a+.075,t0:tb-.075-6*.148,ps:.161,pt:.148,d:.15},top);
         if(words){const s0=a+4.95,slot=look.code?12:P-3.7-4.5-(s0-sn)-1;let name=words;while(name&&big(name)>slot)name=name.slice(0,-1);big(name,s0,tb,top);if(look.code)dotsText(look.code,'matrix57',{s0:s0+13.2,baseT:tb},top);}
       }
-    }else if(look.k120==='cinestill'){
-      // CineStill's roll count / left wedge and 4789 or 4727 batch line
-      // (overscan.cpp:2549). OFL sans outlines replace platform-only fonts.
-      const narrow=(text,cap,hs,s,base,out)=>{const digits=/^\d+$/.test(text),mark={...tx(text,s,base,cap,hs*(digits?1:.76),0,'regular',true),nativeFont:digits?'HelveticaNeue':'ArialNarrow',nativeSizeMM:cap/(digits?.714:.716),nativeHscale:hs};out.push(mark);return textWidth(text,mark);};
-      const P=39.5,roll=rf.uni(0,P);let n0=1+Math.floor(rf.uni(0,14));if(o.frameNumber>0)n0=o.frameNumber-Math.ceil(roll/P);
-      const tb=L.topRecess>0?Math.max(1.2,L.gateT0+L.topRecess-.85):1.66;
-      for(let j=Math.floor((sMin+roll)/P)-1;j<=Math.ceil((sMax+roll)/P)+1;j++){const n=n0+j;if(n<1)continue;const sn=-roll+j*P,wn=narrow(String(n),.92,1.12,sn,tb,top),a=sn+wn+.17,tc=tb-.5;top.push({type:'poly',points:[a,tc,a+3.35,tc-.58,a+3.35,tc+.58]});}
-      const Q=66.6,roll2=rf.uni(0,Q),batch=rf.uni()<.5?'4789':'4727',base=W-.43;
-      for(let k=Math.floor((sMin+roll2)/Q)-1;k<=Math.ceil((sMax+roll2)/Q)+1;k++){const sb=-roll2+k*Q,wb=narrow(batch,1.15,1,sb,base,bot);if(edgeText){const p=tx('',0,0,1.15,1.13*.76,0,'regular',true);let name=edgeText;while(name&&textWidth(name,p)>20)name=name.slice(0,-1);narrow(name,1.15,1.13,sb+wb+25,base,bot);}}
     }else{
       const period=49.5,cap=1.13,lightTail=stock.id.includes('portra'),roll=rf.uni(0,period),n0=12+Math.floor(rf.uni(0,40));
       const tTop=L.topRecess>0?Math.max(.9,L.gateT0+L.topRecess-.85):1.60,tBot=W-.54;

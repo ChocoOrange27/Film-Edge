@@ -7,5 +7,6 @@ exports/
 test-output/
 /assets/bin/
 /assets/shaders/surface.metal
+/assets/shaders/win32-x64/
 *.log
 .DS_Store

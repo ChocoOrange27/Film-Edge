@@ -7,8 +7,8 @@ Film Edge 是离线的胶片边框工具。当前基线为 0.3.2，Apple 芯片 
 - `app/` 是 Electron 主进程、预加载脚本、界面和裁切交互。保留现有 IPC 校验、沙盒和本地运行方式。
 - `src/layout.cjs`、`src/marks.cjs` 和 `src/render.cjs` 共用胶卷数据、片门几何、字模和 SVG 合成。`src/film-material.cjs` 提供与原版色相对照的印字和片基颜色响应。
 - `src/images.cjs` 负责 EXIF 方向、sRGB 转换和导出。预览使用小尺寸内嵌图。全尺寸导出通过临时目录中的相对路径引用独立图层，避免 SVG/XML 的长属性限制。`src/batch.cjs` 负责队列和取消。
-- `src/workspace.cjs` 和 `src/preferences.cjs` 负责工作区定位、配方和保存位置。`native/` 和 `src/native-material.cjs` 提供 macOS 的 Metal / CoreText 渲染，Windows 可以先使用 SVG 兼容路径。
-- `third_party/SpektraLab/` 是固定版本的参考源码。保留 `LICENSE`、`NOTICE.md` 和 `UPSTREAM.json` 的归属与版本记录，派生逻辑放在本项目源码中。
+- `src/workspace.cjs` 和 `src/preferences.cjs` 负责工作区定位、配方和保存位置。`native/` 和 `src/native-material.cjs` 提供 macOS Metal / CoreText、Windows x64 Vulkan 渲染及 SVG 兼容入口。
+- `third_party/SpektraLab/` 和 `third_party/SpektraLab-Windows/` 固定布局、Metal 及 Vulkan 等原版源码的版本。保留许可证、归属说明与 `UPSTREAM.json`，派生逻辑放在本项目源码中。
 
 ## 开发与验证
 

@@ -1,0 +1,98 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+// Film Edge's layer compositor, GPL-3.0-or-later.
+layout(local_size_x = 256) in;
+layout(std430, binding = 0) readonly buffer Parameters { float P[]; };
+layout(std430, binding = 1) readonly buffer Surface { float S[]; };
+layout(std430, binding = 2) readonly buffer Imprints { vec4 mask[]; };
+layout(std430, binding = 3) readonly buffer Source { uint photo[]; };
+layout(std430, binding = 4) readonly buffer Tile { uint start; uint count; };
+layout(std430, binding = 5) writeonly buffer Layers { uint layers[]; };
+
+#include "spk_overscan.glsl"
+
+vec3 linear_rgb(vec3 c) {
+    return mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, lessThanEqual(c, vec3(0.04045)));
+}
+
+vec3 display_rgb(vec3 c) {
+    c = clamp(c, 0.0, 1.0);
+    return mix(1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, 12.92 * c, lessThanEqual(c, vec3(0.0031308)));
+}
+
+vec3 source_pixel(uvec2 p, uint w) {
+    const vec4 rgba = unpackUnorm4x8(photo[p.y * w + p.x]);
+    return linear_rgb(rgba.rgb) * rgba.a;
+}
+
+// The upstream flare samples the interior of the gate. Resample those
+// coordinates into Film Edge's cropped and oriented sRGB source proxy.
+vec3 sample_frame(float fx, float fy, uint w, uint h) {
+    if (w == 0u || h == 0u) return vec3(0);
+    const vec2 st = (vec2(fx, fy) + 0.5) * P[P_PX] + vec2(P[P_GS0], P[P_GT0]);
+    const vec2 uv = vec2(dot(st, vec2(S[8], S[9])) + S[10], dot(st, vec2(S[11], S[12])) + S[13]);
+    const vec2 xy = clamp(uv * vec2(w, h) - 0.5, vec2(0), vec2(w - 1u, h - 1u));
+    const uvec2 p = uvec2(xy), q = min(p + 1u, uvec2(w - 1u, h - 1u));
+    const vec2 f = fract(xy);
+    return mix(mix(source_pixel(p, w), source_pixel(uvec2(q.x, p.y), w), f.x),
+               mix(source_pixel(uvec2(p.x, q.y), w), source_pixel(q, w), f.x), f.y);
+}
+
+vec3 edge_exposure(vec2 st) {
+    vec3 e = vec3(0);
+    const float W = P[P_FILM_W];
+    float shift = 0.0;
+    const bool nb = P[P_NB_NEXT] > 0.0;
+    const float mid = P[P_GS0] + 0.5 * P[P_GW];
+    if (nb && st.x > mid + 0.5 * P[P_NB_NEXT]) shift = P[P_NB_NEXT];
+    if (nb && st.x < mid - 0.5 * P[P_NB_PREV]) shift = -P[P_NB_PREV];
+    const vec2 sg = st - vec2(shift, 0.0);
+    #include "gate_flare_and_fog.glsl"
+    return e;
+}
+
+void hole_light(vec2 st, inout vec3 c, inout vec3 light) {
+    const bool white = P[P_HOLES_LIGHT] > 0.5;
+    #include "hole_light.glsl"
+}
+
+void main() {
+    const uint i = spk_global_index();
+    if (i >= count) return;
+    const uint cw = uint(P[P_CW]), pixel = start + i, dst = i * 3u;
+    const vec2 st = canvas_to_film(float(pixel % cw), float(pixel / cw));
+    const float d = gate_sdf(st);
+    const float gate = penumbra(d, P[P_PENUMBRA]);
+    const float body = film_alpha(st);
+    const bool holeBacking = P[P_PERFORATED] > 0.5 && S[0] <= 0.5;
+    const vec3 base = vec3(S[3], S[4], S[5]);
+    layers[dst + 2u] = packUnorm4x8(vec4(gate, body, 0.0, 0.0));
+
+    const vec4 mark = mask[i];
+    // Fully covered pixels deep inside an opaque photo only need a flat layer.
+    if (S[7] > 0.5 && d < -max(0.25, 2.0 * P[P_PX]) && gate >= 1.0 && body >= 1.0 && mark.a == 0.0) {
+        layers[dst] = packUnorm4x8(vec4(display_rgb(base).bgr, 1.0));
+        layers[dst + 1u] = 0u;
+        return;
+    }
+
+    const uint seed = uint(P[P_FOG_SEED]);
+    const float grain = (hash_f(int(floor(st.x / 0.006)) + 7919 * int(floor(st.y / 0.006)), seed) - 0.5) *
+                        min(1.0, 0.024 / P[P_PX]);
+    const float mottle = value_noise(st.x / 0.47, seed ^ 0x19u) * value_noise(st.y / 0.39, seed ^ 0x43u) - 0.25;
+    const vec3 rebate = base * (1.0 + grain * 0.34 + mottle * 0.10);
+    const vec3 exposure = (edge_exposure(st) + mark.rgb * S[1]) * (1.0 + grain * 0.15 + mottle * 0.08);
+    vec3 c = rebate + (1.0 - rebate) * (1.0 - exp(-pow(exposure, vec3(S[6]))));
+    vec3 light = vec3(P[P_LIGHT_R], P[P_LIGHT_G], P[P_LIGHT_B]);
+    hole_light(st, c, light);
+    layers[dst] = packUnorm4x8(vec4(display_rgb(c).bgr, 1.0));
+
+    float alpha = 1.0 - exp(-3.0 * mark.a * S[2]);
+    vec3 foreground = min(vec3(1), vec3(1.0, 0.40, 0.13) * sqrt(max(0.05, S[2])));
+    if (holeBacking) {
+        const float holeAlpha = 1.0 - body, combined = holeAlpha + alpha * body;
+        foreground = combined > 0.0 ? (display_rgb(light) * holeAlpha + foreground * alpha * body) / combined : vec3(0);
+        alpha = combined;
+    }
+    layers[dst + 1u] = packUnorm4x8(vec4(foreground.bgr, alpha));
+}

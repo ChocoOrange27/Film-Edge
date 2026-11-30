@@ -1,6 +1,6 @@
 # Film Edge
 
-Film Edge 是一个完全本地运行的胶片边框工具，基于 SpektraLab 的片边数据、点阵字模与布局代码制作。**0.3.2** 提供 Windows x64 便携版，以及 Apple 芯片 Mac 的原生材质版本。
+Film Edge 是一个完全本地运行的胶片边框工具，使用 SpektraLab 的片边布局、字模与渲染代码。**0.3.3** 为 Windows x64 增加 Vulkan 片边渲染。Apple 芯片 Mac 使用 Metal 和 CoreText。
 
 ## 使用
 
@@ -24,9 +24,9 @@ macOS 包要求 macOS 13 或更新版本，应用管理的数据和默认导出�
 - 输出 JPEG、PNG、LZW TIFF，**sRGB、8 bit**。PNG/TIFF 可保留透明齿孔；JPEG 会把透明齿孔填为暖白。原始 TIFF 的 16 位精度不在当前导出范围内。
 - 固定画幅需要裁切。独立裁切页面显示画面保留比例；拖动和缩放按本地动画帧更新，不重新解码整张图。没有 RAW 解码和胶片调色功能。
 
-原生渲染直接编译原项目未经修改的 `overscan.metal`，复用片门距离场、微小边缘起伏、齿孔冲切误差、毛边和柔边参数。macOS 字迹使用 CoreText 的 Helvetica Neue、Menlo 与 Arial Narrow 字形，并按原项目的扩散尺度与印字密度变化绘制。片边印字和雾化在曝光空间相加，再通过按原项目实拍色相校准的显影响应得到画面颜色。孔缘沿用原项目的散射光公式。
+Windows 原生渲染使用 SpektraLab 的 Vulkan 后端、片门与齿孔着色器、字形覆盖率栅格和印字扩散代码。片门的散射光会采样当前构图的照片边缘。Windows 使用上游支持的 Nimbus 字体及原项目的 Fuji、Ilford 点阵字模。macOS 使用原版 `overscan.metal` 和系统 CoreText 字体。两个平台共享片边布局、色相校准和导出的图层合成。
 
-共享 SVG 合成器给已经调好色的照片加框。全尺寸导出使用独立图层文件进行无损合成，完成后清理临时图层。片边显影是原项目光谱引擎的近似实现。Metal 不可用时采用 SVG 兼容绘制，普通文字使用开源 Arimo。参见 `NOTICE.md`。
+Film Edge 给已调好色的照片加框。全尺寸导出将照片、片门遮罩、片基和前景写入独立图层文件，完成后清理临时图层。片边显影采用校准过的色彩响应。Vulkan 或 Metal 不可用时，应用使用共享 SVG 兼容路径。参见 [来源与修改说明](NOTICE.md)。
 
 ## 文件与磁盘
 
@@ -35,8 +35,8 @@ macOS 包要求 macOS 13 或更新版本，应用管理的数据和默认导出�
 | 目录 | 内容 |
 | --- | --- |
 | `app/`、`src/` | 桌面界面、系统接口、共享边框核心 |
-| `native/` | macOS Metal / CoreText 原生材质模块源码 |
-| `third_party/` | 固定版本的原项目参考代码 |
+| `native/` | Windows Vulkan 和 macOS Metal / CoreText 原生渲染模块源码 |
+| `third_party/` | 来自 SpektraLab 的固定版本源码 |
 | `assets/` | 演示图、自己的图标、字模和轻量颗粒 |
 | `node_modules/` | 开发依赖 |
 | `.cache/` | npm 和 Electron 下载缓存 |
@@ -75,36 +75,43 @@ macOS 已验证窗口操作、JPEG/PNG/TIFF 导出和外置盘启动。早期版
 
 ### Windows
 
-在原生 Windows x64 上，从仓库根目录运行以下命令。PATH 上需要 Windows x64 版 Node.js 22.12 或更新版本、随附的 `npm.cmd` 和用于生成 ZIP 的 Python 3。关闭开发版窗口后再继续打包。
+在 Windows x64 上构建。将 x64 版 Node.js 22.12 或更新版本及 Python 3 加入 PATH。原生模块使用 LLVM-MinGW、glslang 和 Vulkan-Headers。以下示例使用实测版本 LLVM-MinGW 20261117（UCRT x86_64）、glslang 16.6.0 和 Vulkan-Headers v1.4.330。也可使用已安装的 Vulkan SDK 提供头文件和 glslang。安装 SDK 时可使用其 `VULKAN_SDK` 环境变量代替下方对应的两项路径。 [LLVM-MinGW 20261117](https://github.com/mstorsjo/llvm-mingw/releases/tag/20261117) · [glslang 16.6.0](https://github.com/KhronosGroup/glslang/releases/tag/16.6.0) · [Vulkan-Headers v1.4.330](https://github.com/KhronosGroup/Vulkan-Headers/tree/v1.4.330)
 
 ```powershell
+$env:FILM_EDGE_CLANG = 'C:\tools\llvm-mingw-20261117-ucrt-x86_64\bin\x86_64-w64-mingw32-clang++.exe'
+$env:FILM_EDGE_GLSLANG = 'C:\tools\glslang\bin\glslang.exe'
+$env:FILM_EDGE_VULKAN_INCLUDE = 'C:\tools\Vulkan-Headers-1.4.330\include'
 npm.cmd ci --include=optional
+npm.cmd run build:native
 npm.cmd test
 npm.cmd start
+# 关闭开发版窗口后继续
 node scripts/package.cjs win32 x64
 node scripts/verify-build.cjs win32 x64
 ```
 
-构建产物位于 `dist/Film Edge-win32-x64/Film Edge.exe` 和 `dist/Film-Edge-0.3.2-Windows-x64.zip`。本次本机交付路径相对于源码目录如下。
+构建产物位于 `dist/Film Edge-win32-x64/Film Edge.exe` 和 `dist/Film-Edge-0.3.3-Windows-x64.zip`。便携包自带渲染器和字库，原生片边需要 Vulkan 驱动。将 ZIP 完整解压后双击 EXE。源码位于 `windows-port` 分支。
 
-- `../Windows 便携版/Film Edge-win32-x64/Film Edge.exe`
-- `../Windows 便携版/Film-Edge-0.3.2-Windows-x64.zip`
+- 本机 EXE 位于 `../Windows 便携版/Film Edge 0.3.3-win32-x64/Film Edge.exe`
+- 本机 ZIP 位于 `../Windows 便携版/Film-Edge-0.3.3-Windows-x64.zip`
 
 把完整应用目录移走后，可以把新目录作为 `node scripts/verify-build.cjs win32 x64` 的最后一个参数，再运行一次包内自检。
 
 #### Windows 实测
 
-验证环境为 **Windows 11 25H2 x64，内部版本 26200.9974**。使用 Node.js 22.12.0、npm 10.9.0 和 Python 3.12.10。29 项共享测试通过。开发版 Electron 和包内 Electron 均加载了 `@img/sharp-win32-x64`，Sharp 为 0.35.5，libvips 为 8.18.7。包内自检覆盖 JPEG、PNG 和 TIFF，并记录实际加载的原生模块和数据路径。
+验证环境为 **Windows 11 25H2 x64，内部版本 26200.9974**，配备 NVIDIA GeForce RTX 5070 Ti Laptop GPU。开发工具为 Node.js 22.12.0、npm 10.9.0 和 Python 3.12.10。包内自检要求加载 `@img/sharp-win32-x64` 和 Vulkan 渲染器，并记录 JPEG、PNG、TIFF 的导出结果与便携数据路径。
 
-在含中文与空格的路径中完成构建、资源管理器拖放、原图切换、裁切取消／应用和单张 JPEG 导出。完整目录先移出源码目录，再带着设置从 D 盘复制到 C 盘测试，确认设置、缓存、临时目录和默认导出随 EXE 定位。使用原生文件夹选择器指定保存位置，向该位置批量导出三张 JPEG，重启后确认保存位置恢复。输入包含 TIFF 和带方向标记的 JPEG，竖幅 JPEG 按 EXIF 方向显示。
+0.3.3 通过 32 项共享测试。开发版和解压到源码外的便携版均加载了 Vulkan 与 Sharp 0.35.5（libvips 8.18.7）。包内实测 JPEG、PNG 和 LZW TIFF 都带 sRGB 配置且为 8 bit。PNG/TIFF 的齿孔透明，JPEG 使用暖白。以 6000 × 4000 的合成图导出了 6227 × 5761 的全尺寸 JPEG，另验证了两张照片批量导出、原图哈希与临时图层清理。
 
-通过界面的“保留可用分辨率”选项，将 6000 × 4000 的合成照片导出为 6227 × 5761 的 8-bit sRGB JPEG。导出沿用 0.3.2 的独立 PNG 图层合成，完成后清理图层，原照片哈希一致。包内自检成品的像素和元数据确认 JPEG、PNG、LZW TIFF 均为 8-bit sRGB。PNG 和 TIFF 保留透明齿孔，JPEG 齿孔为暖白。
+0.3.2 的便携版验收覆盖资源管理器拖放、原图切换、裁切取消与应用、单张和批量导出、自选保存位置重启恢复，以及完整应用从 D 盘复制到 C 盘。0.3.3 沿用同一便携工作区和图层合成入口。
 
-#### Windows SVG 片边对照
+#### 片边印字与散射
 
-使用同一张演示照片和 135 画幅检查了三款 Windows 导出。Portra 400 的片基呈深暖棕，金棕色 `KODAK PORTRA 400` 印字轮廓清楚。Velvia 100 的 `RVP100` 印字呈偏黄的金色，圆点间隔可辨。Ilford HP5 Plus 400 的片基呈中性深灰，`ILFORD HP5 PLUS` 方点字和 DX 条码为银灰色。三款的齿孔均为轮廓规整的圆角矩形。
+CineStill 120 采用原版 Film Edge 页面的加宽厂名、独立 `800T`、帧号和对侧三角。按 Vision 2383 样图校准了浅粉白印字和近黑片基。Portra 的 SVG 字形坐标避免了早期版会破坏 `0` 内孔的数值格式错误。
 
-Windows 和 macOS 共享片边布局、点阵字模和校准色相。Windows SVG 中，普通字使用 Arimo 轮廓，文字和孔缘更利落。Mac 原生路径使用 CoreText 字形与印字扩散，Metal 还会表现冲切微扰、孔缘柔化和孔肩高光。Mac 侧的描述依据渲染实现和既有验收记录，同参数的 0.3.2 Mac 图像逐图比对待补。参见 [macOS 验收记录](docs/VALIDATION.md)。
+实测了 CineStill 120 的横幅与竖幅、Portra 400 的 120 印字和 135 齿孔、Velvia 100 的 `RVP100` 点阵及 Ilford HP5 Plus 400 的银灰方点字和 DX 条码。以同构图的亮色与黑色输入检查片门散射，亮色在片门外产生对应色相，画面中心保留原色。
+
+macOS 原生路径通过 CoreText 使用 Helvetica Neue、Menlo 和 Arial Narrow。Windows 使用原版非 Apple 路径的自由字体映射，Helvetica Neue Medium 由 Nimbus Sans Bold 绘出。两个平台的字形与抗锯齿细节会有差异。本次视觉检查使用 Windows 成品及 SpektraLab 的样图。macOS 实机结果见 [既有 macOS 验收记录](docs/VALIDATION.md)。
 
 ## 来源
 

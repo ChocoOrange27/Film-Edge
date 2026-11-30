@@ -111,7 +111,7 @@ async function createWindow() {
 }
 app.whenReady().then(async()=>{
   if(process.argv.includes('--verify-build')){
-    if(process.platform==='darwin')process.env.FILM_EDGE_NATIVE_REQUIRED='1';
+    if(process.platform==='darwin'||(process.platform==='win32'&&process.arch==='x64'))process.env.FILM_EDGE_NATIVE_REQUIRED='1';
     const target=path.join(workspace,'test-output/packaged-verification');await fsp.mkdir(target,{recursive:true});
     const record=await images.readImage(path.join(__dirname,'../assets/demo-street.jpg'),'verification',true),outputs=[];
     for(const exportFormat of ['jpeg','png','tiff'])outputs.push(await images.exportImage(record,{exportFormat,holes:'transparent',longEdge:1200},target));

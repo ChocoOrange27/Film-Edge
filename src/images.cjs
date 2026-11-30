@@ -3,7 +3,7 @@ const os=require('node:os');
 const path=require('node:path');
 const crypto=require('node:crypto');
 const sharp=require('sharp');
-const {renderSvg}=require('./render.cjs');
+const {renderSvg,pictureRect}=require('./render.cjs');
 const {layout}=require('./layout.cjs');
 const native=require('./native-material.cjs');
 const {settings:normalize}=require('./settings.cjs');
@@ -26,15 +26,30 @@ async function readImage(file,id=crypto.randomUUID(),demo=false) {
 function orientedPhoto(record) {
   return sharp(record.file,INPUT).autoOrient().toColourspace('srgb');
 }
-async function previewImageUri(record) {
+async function scatterPhoto(input,withHash=false) {
+  if(!native.usesPhotoScatter())return;
+  const {data,info}=await sharp(input,INPUT).resize(512,512,{fit:'inside',withoutEnlargement:true})
+    .ensureAlpha().raw({depth:'uchar'}).toBuffer({resolveWithObject:true});
+  return {data,width:info.width,height:info.height,hash:withHash?crypto.createHash('sha256').update(data).digest('hex'):undefined};
+}
+function placeScatterPhoto(photo,L,record) {
+  if(!photo)return;
+  const {ix,iy,iw,ih}=pictureRect(L,record),angle=L.turn*Math.PI/2,c=Math.cos(angle),s=Math.sin(angle);
+  const cx=L.gateAlong/2,cy=L.gateT0+L.gateAcross/2;
+  return {...photo,transform:[c/iw,-s/iw,(-c*cx+s*cy-ix)/iw,s/ih,c/ih,(-s*cx-c*cy-iy)/ih]};
+}
+async function previewSource(record) {
   if(previews.has(record.id)) {const value=previews.get(record.id);previews.delete(record.id);previews.set(record.id,value);return value;}
   const png=await orientedPhoto(record).resize(1800,1800,{fit:'inside',withoutEnlargement:true}).png({compressionLevel:1}).toBuffer();
-  const uri=`data:image/png;base64,${png.toString('base64')}`;
-  previews.set(record.id,uri);while(previews.size>3)previews.delete(previews.keys().next().value);
-  return uri;
+  const source={uri:`data:image/png;base64,${png.toString('base64')}`,scatter:await scatterPhoto(png,true)};
+  previews.set(record.id,source);while(previews.size>3)previews.delete(previews.keys().next().value);
+  return source;
 }
 async function preview(record,input) {
-  const uri=await previewImageUri(record),L=layout(input,record),scale=Math.min(1,1600/Math.max(L.out.width,L.out.height)),surface=await native.materials(L,Math.max(1,Math.round(L.out.width*scale)),Math.max(1,Math.round(L.out.height*scale)),{opaquePhoto:record.hasAlpha===false}),render=renderSvg(input,record,{imageUri:uri,maxLong:1600,materials:surface});
+  const {uri,scatter}=await previewSource(record),L=layout(input,record),scale=Math.min(1,1600/Math.max(L.out.width,L.out.height));
+  const surface=await native.materials(L,Math.max(1,Math.round(L.out.width*scale)),Math.max(1,Math.round(L.out.height*scale)),
+    {opaquePhoto:record.hasAlpha===false,photo:placeScatterPhoto(scatter,L,record)});
+  const render=renderSvg(input,record,{imageUri:uri,maxLong:1600,materials:surface});
   const original=render.layout.out;
   const s=normalize(input),factor=s.longEdge>0?Math.min(1,s.longEdge/Math.max(original.width,original.height)):1;
   return {svg:render.svg,scene:render.scene,original:uri,materialEngine:render.materialEngine,width:Math.round(original.width*factor),height:Math.round(original.height*factor),cropped:render.cropped,retainedFraction:render.retainedFraction,format:render.layout.fmt.label,stock:render.layout.stock.name};
@@ -60,8 +75,11 @@ async function exportImage(record,input,directory) {
   try {
     // Relative PNG files keep the SVG small and preserve the photo's pixels until encoding.
     const photo='photo.png',frame=path.join(staging,'frame.svg');
-    await orientedPhoto(record).png({compressionLevel:1}).toFile(path.join(staging,photo));
-    const surface=await native.materials(L,width,height,{directory:staging,opaquePhoto:record.hasAlpha===false});
+    const photoFile=path.join(staging,photo);
+    await orientedPhoto(record).png({compressionLevel:1}).toFile(photoFile);
+    const surface=await native.materials(L,width,height,{
+      directory:staging,opaquePhoto:record.hasAlpha===false,photo:placeScatterPhoto(await scatterPhoto(photoFile),L,record),
+    });
     const render=renderSvg(s,record,{imageUri:photo,maxLong:s.longEdge,materials:surface});
     await fs.writeFile(frame,render.svg);
     file=await uniqueDestination(directory,path.parse(record.demo?'demo-street.jpg':record.name).name+s.exportSuffix,ext);

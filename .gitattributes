@@ -1,0 +1,2 @@
+# Preserve the Git blob IDs listed in the upstream manifest.
+third_party/SpektraLab-Windows/** -text

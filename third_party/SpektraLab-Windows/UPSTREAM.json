@@ -1,0 +1,27 @@
+{
+  "repository": "https://github.com/JamesQiu2005/SpektraLab",
+  "revision": "e6fdcdb79c9b1e114e38f2ab12a505152d6e632f",
+  "license": "GPL-3.0-or-later",
+  "files": {
+    "license/LICENSE": "f288702d2fa16d3cdf0035b15a9fcbc552cd88e7",
+    "license/NOTICE.md": "62c3fc6ec96743bf6b69fa1dc38790ed43da5234",
+    "license/SPEKTRAFILM_LICENSE.txt": "303ba46793ae40c11442d6b94609165325570a91",
+    "engine/src/pipeline/edge_raster.cpp": "094dcea26d1e14a4f79b0f26048a5ef7d876b453",
+    "engine/src/pipeline/edge_raster.hpp": "318bde83bc67af4a868a177fc7f88e37ef28036e",
+    "engine/src/pipeline/overscan.cpp": "4ba3a5280e71e45776cb2574a035412f379890b3",
+    "engine/src/core/file_path.hpp": "3bf4b228a2503e59c1d3c4c74aef0510eade8c9b",
+    "engine/src/core/json.hpp": "9da06d337538c61a4b1d80f4bd860b83d5e2a7c0",
+    "engine/src/core/json.cpp": "69dbdd78ef181c0d9f20a99e97d9ae53465c0313",
+    "engine/src/gpu/gpu.hpp": "0c0c2dbf3684590f1acb4d0f1f24205c48253e18",
+    "engine/src/gpu/vulkan_gpu.cpp": "968c16c6e1e430fa90d43404daf956458a32c265",
+    "engine/src/shaders/vulkan/spk_overscan.glsl": "46d01ba2fb393281d42b8d4f240c7b3a633e335e",
+    "engine/src/shaders/vulkan/spk_trig.glsl": "e45fc26b997fb80ea60f68828a7fecc50c0e9915",
+    "engine/src/shaders/vulkan/spk_overscan_canvas.comp": "81e7c2e7e939a9ed41d6891aed9c4904555297fa",
+    "engine/src/shaders/vulkan/spk_overscan_light.comp": "6562d313e515060ea7147660c294348014ec8b1e",
+    "engine/third_party/stb/stb_truetype.h": "90a5c2e2b3fe563c98585294ca7a949876aec94c",
+    "engine/third_party/stb/LICENSE": "a77ae91f3ec0abb0028c9d9bd8d34d880b454d38",
+    "engine/third_party/volk/volk.c": "6a86f10b98781ac3b572ba778a2b4551440b8eaf",
+    "engine/third_party/volk/volk.h": "0365392c868ac38d84a5c1293a3e8c471129ed26",
+    "engine/third_party/volk/LICENSE.md": "b310a6e5604bdcb41ff72f47aceb0c9cbbf43768"
+  }
+}

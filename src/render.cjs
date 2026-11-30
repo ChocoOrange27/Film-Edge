@@ -2,7 +2,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {layout}=require('./layout.cjs');
 const {textPath}=require('./type.cjs');
-const {cssRgb,filmMaterial,MARK_GAIN,stripeExposure,develop}=require('./film-material.cjs');
+const {cssRgb,filmMaterial,MARK_GAIN,stripeExposure,develop,imprintBlurMM}=require('./film-material.cjs');
 const n=v=>Number(v.toFixed(6));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 const poly=points=>points.reduce((s,v,i)=>s+(i%2?' ':i?' L':'M')+n(v), '')+' Z';
@@ -33,6 +33,12 @@ function sceneFor(L,image){
   const a=L.matrix,q=-L.turn*Math.PI/2,c=Math.cos(q),s=Math.sin(q),cx=L.gateAlong/2,cy=L.gateT0+L.gateAcross/2;
   return{sourceWidth:image.width,sourceHeight:image.height,gateWidth:L.turn%2?L.gateAcross:L.gateAlong,gateHeight:L.turn%2?L.gateAlong:L.gateAcross,widthMM:L.widthMM,heightMM:L.heightMM,nativeWidth:L.out.width,nativeHeight:L.out.height,photoLinear:[a[0]*c+a[2]*s,a[1]*c+a[3]*s,-a[0]*s+a[2]*c,-a[1]*s+a[3]*c],photoCenter:[a[0]*cx+a[2]*cy+a[4],a[1]*cx+a[3]*cy+a[5]]};
 }
+function pictureRect(L,image){
+  const o=L.request,uprightW=L.turn%2?L.gateAcross:L.gateAlong,uprightH=L.turn%2?L.gateAlong:L.gateAcross;
+  const cover=Math.max(uprightW/image.width,uprightH/image.height)*o.zoom,iw=image.width*cover,ih=image.height*cover;
+  const ix=-iw/2+o.cropX*Math.max(0,iw-uprightW)/2,iy=-ih/2+o.cropY*Math.max(0,ih-uprightH)/2;
+  return {uprightW,uprightH,ix,iy,iw,ih};
+}
 function physicalSvg(L,picture,width,height,materials){
   const image=key=>materials[key]?`<image href="${esc(materials[key])}" width="${n(L.widthMM)}" height="${n(L.heightMM)}" preserveAspectRatio="none"/>`:'',matrix=`matrix(${L.matrix.map(n).join(' ')})`;
   const frame=`<g mask="url(#gate)"><g transform="${matrix}">${picture}</g></g>`;
@@ -53,9 +59,7 @@ function renderSvg(input,image,{imageUri='',maxLong=0,materials=null}={}) {
   if(grainUri())defs.push(`<pattern id="grain" patternUnits="userSpaceOnUse" width="2.8" height="2.8"><image href="${grainUri()}" width="2.8" height="2.8"/></pattern>`);
   defs.push(`<radialGradient id="leak" cx="0" cy=".35" r=".85"><stop stop-color="#ffc58a" stop-opacity=".9"/><stop offset=".15" stop-color="#ed5f25" stop-opacity=".62"/><stop offset=".5" stop-color="#ad2e1e" stop-opacity=".18"/><stop offset="1" stop-color="#a00000" stop-opacity="0"/></radialGradient>`);
   defs.push(`<filter id="dateGlow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation=".045"/></filter>`);
-  const uprightW=L.turn%2?L.gateAcross:L.gateAlong,uprightH=L.turn%2?L.gateAlong:L.gateAcross;
-  const cover=Math.max(uprightW/image.width,uprightH/image.height)*o.zoom,iw=image.width*cover,ih=image.height*cover;
-  const ix=-iw/2+o.cropX*Math.max(0,iw-uprightW)/2,iy=-ih/2+o.cropY*Math.max(0,ih-uprightH)/2;
+  const {uprightW,uprightH,ix,iy,iw,ih}=pictureRect(L,image);
   const picture=`<g transform="translate(${n(L.gateAlong/2)} ${n(L.gateT0+L.gateAcross/2)}) rotate(${-90*L.turn})"><image data-fe-photo="true" href="${esc(imageUri)}" x="${n(ix)}" y="${n(iy)}" width="${n(iw)}" height="${n(ih)}" preserveAspectRatio="none"/></g>`;
   if(materials){const ratio=uprightW/uprightH,source=image.width/image.height;return{svg:physicalSvg(L,picture,width,height,materials),width,height,layout:L,scene:sceneFor(L,image),materialEngine:materials.engine,cropped:Math.abs(ratio/source-1)>.015||o.zoom>1.001,retainedFraction:Math.min(source/ratio,ratio/source)/(o.zoom*o.zoom)};}
   const {rebate,ink,fog}=filmMaterial(L),base=cssRgb(rebate);
@@ -65,7 +69,13 @@ function renderSvg(input,image,{imageUri='',maxLong=0,materials=null}={}) {
     return `<stop offset="${n(t)}" stop-color="${cssRgb(develop(rebate,fog,exposure))}"/>`;
   }).join('');
   defs.push(`<linearGradient id="fog" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${n(L.filmW)}">${fogStops}</linearGradient>`);
-  const printMark=(m,exposure)=>`<g fill="${cssRgb(develop(rebate,exposure,m.gain*o.edgeBrightness/MARK_GAIN))}">${mark(m)}</g>`;
+  const softenType=L.fmt.group==='120'&&L.edge.some(m=>m.type==='text');
+  if(softenType)defs.push(`<filter id="imprintInk" x="-50%" y="-35%" width="200%" height="170%"><feGaussianBlur stdDeviation="${imprintBlurMM(L)}"/></filter>`);
+  const printMark=(m,exposure)=>{
+    const fill=cssRgb(develop(rebate,exposure,m.gain*o.edgeBrightness/MARK_GAIN));
+    const filter=softenType&&m.type==='text'?' filter="url(#imprintInk)"':'';
+    return `<g fill="${fill}"${filter}>${mark(m)}</g>`;
+  };
   let film=`<rect x="${n(L.sLo-4)}" y="${n(L.tLo-4)}" width="${n(L.sHi-L.sLo+8)}" height="${n(L.tHi-L.tLo+8)}" fill="url(#fog)"/>`;
   const pictureLayer=`<g mask="url(#gate)">${imageUri?picture:`<path d="${gate}" fill="#425966"/>`}</g>`;
   film+=pictureLayer;
@@ -81,4 +91,4 @@ function renderSvg(input,image,{imageUri='',maxLong=0,materials=null}={}) {
   const expectedRatio=uprightW/uprightH,sourceRatio=image.width/image.height;
   return {svg,width,height,layout:L,scene:sceneFor(L,image),materialEngine:'svg',cropped:Math.abs(expectedRatio/sourceRatio-1)>.015||o.zoom>1.001,retainedFraction:Math.min(sourceRatio/expectedRatio,expectedRatio/sourceRatio)/(o.zoom*o.zoom)};
 }
-module.exports={renderSvg,gatePath,mark};
+module.exports={renderSvg,gatePath,mark,pictureRect};
