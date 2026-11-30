@@ -97,6 +97,8 @@ Changes made on 2026-11-30 (0.3.4):
   resulting frame using the existing JPEG, PNG, and TIFF settings.
 - Added bounded parallel batch exports on Windows, ordered output reservations,
   and cancellation that drains exports already in progress.
+- Added a standalone macOS distribution that stores its data in the user's
+  Application Support directory and can be installed from a DMG.
 
 Selected unmodified upstream files are in `third_party/SpektraLab/`, with
 their original comments and notice. `scripts/extract-upstream.py` produces

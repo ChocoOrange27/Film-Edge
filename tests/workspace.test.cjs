@@ -15,7 +15,14 @@ test('an app copied to Applications uses its external workspace install record',
 });
 test('a disconnected external workspace fails without falling back to internal app data',async t=>{
   const {external,folder}=await setup(t),installHint=path.join(folder,'film-edge.install.json');await fsp.writeFile(installHint,JSON.stringify({workspace:external}));await fsp.rm(external,{recursive:true});
-  assert.throws(()=>resolveWorkspace({packaged:true,execPath:'/Applications/Film Edge.app/Contents/MacOS/Film Edge',installHint,platform:'darwin'}),/连接对应磁盘/);assert.equal(fs.existsSync(external),false);
+  assert.throws(()=>resolveWorkspace({packaged:true,execPath:'/Applications/Film Edge.app/Contents/MacOS/Film Edge',installHint,defaultWorkspace:path.join(folder,'Film Edge'),platform:'darwin'}),/连接对应磁盘/);assert.equal(fs.existsSync(external),false);
+});
+test('a Mac release installed outside the source tree uses the user workspace',async t=>{
+  const {folder}=await setup(t);
+  const defaultWorkspace=path.join(folder,'Library/Application Support/Film Edge');
+  const execPath='/Applications/Film Edge.app/Contents/MacOS/Film Edge';
+  const installHint=path.join(folder,'film-edge.install.json');
+  assert.equal(resolveWorkspace({packaged:true,execPath,installHint,defaultWorkspace,platform:'darwin'}),defaultWorkspace);
 });
 test('a Windows package uses its own folder even under a workspace or with an old install record',async t=>{
   const {external,folder}=await setup(t);

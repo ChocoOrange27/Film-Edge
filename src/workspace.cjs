@@ -1,6 +1,6 @@
 const fs=require('node:fs');
 const path=require('node:path');
-function resolveWorkspace({explicit,packaged,execPath,sourceRoot,installHint,platform=process.platform}){
+function resolveWorkspace({explicit,packaged,execPath,sourceRoot,installHint,defaultWorkspace,platform=process.platform}){
   if(explicit)return path.resolve(explicit);
   if(packaged&&platform==='win32')return path.dirname(execPath);
   let cursor=packaged?path.dirname(execPath):path.resolve(sourceRoot);
@@ -13,6 +13,7 @@ function resolveWorkspace({explicit,packaged,execPath,sourceRoot,installHint,pla
     if(typeof hint.workspace==='string'&&path.isAbsolute(hint.workspace)&&fs.existsSync(path.join(hint.workspace,'film-edge.workspace.json')))return path.resolve(hint.workspace);
     throw new Error(`找不到外置工作区，请连接对应磁盘后重新打开。\n\n${hint.workspace||'安装记录无效'}`);
   }
-  return packaged?(platform==='darwin'?path.resolve(path.dirname(execPath),'../../..'):path.dirname(execPath)):path.resolve(sourceRoot);
+  if(!packaged)return path.resolve(sourceRoot);
+  return defaultWorkspace||path.dirname(execPath);
 }
 module.exports={resolveWorkspace};

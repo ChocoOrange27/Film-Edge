@@ -28,7 +28,7 @@ function run(command,args,options={}){
   for(const file of ['LICENSE','NOTICE.md','README.md','package.json','package-lock.json'])await fs.copyFile(path.join(root,file),path.join(stage,file));
   const pkg=require('../package.json');
   const installRecord=path.join(stage,'film-edge.install.json');
-  if(platform==='darwin'){
+  if(platform==='darwin'&&!process.argv.includes('--release')){
     // Keep the external workspace linked when Finder copies the Mac app.
     await fs.writeFile(installRecord,JSON.stringify({workspace:root},null,2));
   }else await fs.rm(installRecord,{force:true});

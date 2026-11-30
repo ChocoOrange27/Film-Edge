@@ -3,7 +3,13 @@ const path=require('node:path');
 const fs=require('node:fs');
 const fsp=require('node:fs/promises');
 let workspace;
-try{workspace=require('../src/workspace.cjs').resolveWorkspace({explicit:process.env.FILM_EDGE_WORKSPACE,packaged:app.isPackaged,execPath:process.execPath,sourceRoot:path.resolve(__dirname,'..'),installHint:path.join(__dirname,'../film-edge.install.json')});}
+try{
+  workspace=require('../src/workspace.cjs').resolveWorkspace({
+    explicit:process.env.FILM_EDGE_WORKSPACE,packaged:app.isPackaged,execPath:process.execPath,
+    sourceRoot:path.resolve(__dirname,'..'),installHint:path.join(__dirname,'../film-edge.install.json'),
+    defaultWorkspace:process.platform==='darwin'?path.join(app.getPath('appData'),'Film Edge'):undefined,
+  });
+}
 catch(error){app.whenReady().then(()=>{dialog.showErrorBox('请连接外置工作区',error.message);app.exit(1);});return;}
 const dataDir=path.join(workspace,'.film-edge-data'),tempDir=path.join(workspace,'.tmp/runtime');
 process.env.FILM_EDGE_WORKSPACE=workspace;
@@ -11,8 +17,8 @@ try{for(const dir of [dataDir,tempDir,path.join(dataDir,'cache'),path.join(dataD
 catch(error){
   const instructions=process.platform==='win32'
     ?'请将完整的 Film Edge 应用目录解压或复制到可写的文件夹，再打开 Film Edge.exe。'
-    :'请将 Film Edge.app 从 DMG 复制到外置磁盘或工作区中的可写文件夹，再打开。';
-  app.whenReady().then(()=>{dialog.showErrorBox('请先将应用复制到可写的文件夹',`${instructions}\n\n无法创建数据目录：${dataDir}\n${error.message}`);app.exit(1);});
+    :'请确认应用数据目录所在的磁盘可写，再打开 Film Edge。';
+  app.whenReady().then(()=>{dialog.showErrorBox('无法创建应用数据目录',`${instructions}\n\n${dataDir}\n${error.message}`);app.exit(1);});
   return;
 }
 for(const key of ['TMPDIR','TMP','TEMP'])process.env[key]=tempDir;
@@ -123,7 +129,13 @@ app.whenReady().then(async()=>{
       if(process.arch==='x64'&&outputs.some(output=>output.compositor!=='vulkan'))throw new Error('Windows GPU export compositing was not used');
     }
     const report={version:app.getVersion(),electron:process.versions.electron,platform:process.platform,arch:process.arch,packaged:app.isPackaged,sharp:{version:versions.sharp,libvips:versions.vips,binary:sharpBinary},native:require('../src/native-material.cjs').getInfo(),paths:{workspace,userData:app.getPath('userData'),sessionData:app.getPath('sessionData'),temp:app.getPath('temp'),logs:app.getPath('logs'),crashDumps:app.getPath('crashDumps'),defaultOutput:preferences.defaultOutput},outputs};
-    for(const p of Object.values(report.paths))if(!p.startsWith(workspace+path.sep)&&p!==workspace)throw new Error('A runtime data directory escaped the workspace: '+p);
+    const physicalWorkspace=await fsp.realpath(workspace);
+    for(const p of Object.values(report.paths)){
+      if(p===workspace||p.startsWith(workspace+path.sep))continue;
+      // Electron can canonicalize paths such as /tmp and /private/tmp differently.
+      const physicalPath=await fsp.realpath(p);
+      if(physicalPath!==physicalWorkspace&&!physicalPath.startsWith(physicalWorkspace+path.sep))throw new Error('A runtime data directory escaped the workspace: '+p);
+    }
     await fsp.writeFile(path.join(target,'report.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));app.quit();
   }else await createWindow();
 }).catch(e=>{if(process.argv.includes('--verify-build')){console.error(e);app.exit(1);}else{dialog.showErrorBox('Film Edge 无法启动',`${e.message}\n\n数据目录：${dataDir}`);app.quit();}});

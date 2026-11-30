@@ -1,17 +1,24 @@
 # Film Edge
 
-Film Edge 是一个完全本地运行的胶片边框工具，使用 SpektraLab 的片边布局、字模与渲染代码。**0.3.4** 为 Windows x64 增加 GPU 导出合成与并行批量导出。Apple 芯片 Mac 使用 Metal 和 CoreText。
+Film Edge 是一款离线胶片边框工具，使用 SpektraLab 的片边布局、字模和渲染代码。导入已调色的照片，即可添加胶卷印字、齿孔和帧号，调整每张照片的构图，再单张或批量导出。照片在本机处理，原文件只读。
+
+## 下载与安装
+
+| 平台 | 安装包 | 系统与验证环境 |
+| --- | --- | --- |
+| macOS · Apple 芯片 | [0.3.4 DMG](https://github.com/ChocoOrange27/Film-Edge/releases/tag/v0.3.4-macos-arm64) | 要求 macOS 13 或更新版本。在 macOS 27.2.1 arm64 上验证。 |
+| Windows · x64 | [0.3.4 便携 ZIP](https://github.com/ChocoOrange27/Film-Edge/releases/tag/v0.3.4-windows-x64) | 在 Windows 11 25H2 x64 上验证。 |
+
+- **macOS** 打开 DMG，将 `Film Edge.app` 拖入「应用程序」，再从该文件夹打开。预览包使用 ad-hoc 签名。如果系统提示无法验证开发者，可先核对 Release 中的 SHA-256，再按 Apple 的说明操作。[Apple 安装说明](https://support.apple.com/zh-cn/102445)
+- **Windows** 将 ZIP 完整解压到可写的文件夹，再双击 `Film Edge.exe`。移动时一起复制 EXE 所在的完整文件夹。GPU 渲染需要显卡驱动支持 Vulkan，应用也提供 SVG 兼容渲染。
 
 ## 使用
 
-1. Windows 下将 ZIP 完整解压到可写的文件夹，双击 `Film Edge.exe`。macOS 下在访达中打开构建出的 `dist/Film Edge-darwin-arm64/Film Edge.app`。
-2. 导入 JPEG、PNG、TIFF 照片，或直接拖入照片和文件夹。
-3. 在主界面选择胶卷、画幅、片门和齿孔底色；按住空格或点击“原图”查看完整原始照片。
-4. 点击“裁切与构图”进入独立页面。拖动照片调整取景，滚轮／触控板或右侧滑块缩放；三分线辅助构图。点击“应用构图”确认，或“取消”放弃本次构图调整。
-5. 在导出按钮下方的“保存位置 → 更改…”中选择保存文件夹，支持外置磁盘；程序会记住选择，下次打开继续使用。点击路径可打开该文件夹。
-6. 回到主界面后，单击“导出当前照片”，或“应用当前样式到全部”后批量导出。
-
-macOS 包要求 macOS 13 或更新版本，应用管理的数据和默认导出位于外置工作区。Windows 便携版以 EXE 所在目录为工作区，运行时自带 Electron 和 Sharp，可移动整个目录后直接打开。
+1. 导入 JPEG、PNG、TIFF 照片，或直接拖入照片和文件夹。
+2. 在主界面选择胶卷、画幅、片门和齿孔底色。按住空格或点击「原图」查看完整照片。
+3. 点击「裁切与构图」。拖动照片调整取景，使用滚轮、触控板或右侧滑块缩放。点击「应用构图」确认，或点击「取消」放弃本次调整。
+4. 通过「保存位置 → 更改…」选择导出文件夹，支持外置磁盘。程序会记住选择，点击路径可打开文件夹。
+5. 点击「导出当前照片」，或将当前样式应用到全部照片后批量导出。
 
 导出默认在工作区 `exports/`，也可自选保存位置。单张和批量导出均使用当前保存位置。原照片只读，遇到同名文件会按顺序另存。批量导出按列表顺序递增帧号，每张照片保留独立构图。Windows 资源充足时最多同时导出两张，大图逐张处理。点击取消会完成已经开始的导出，并跳过尚未开始的照片。
 
@@ -37,7 +44,7 @@ Film Edge 给已调好色的照片加框。Windows 默认由 Vulkan 合成照片
 | `app/`、`src/` | 桌面界面、系统接口、共享边框核心 |
 | `native/` | Windows Vulkan 和 macOS Metal / CoreText 原生渲染模块源码 |
 | `third_party/` | 来自 SpektraLab 的固定版本源码 |
-| `assets/` | 演示图、自己的图标、字模和轻量颗粒 |
+| `assets/` | 演示图、应用图标、字模和轻量颗粒 |
 | `node_modules/` | 开发依赖 |
 | `.cache/` | npm 和 Electron 下载缓存 |
 | `.tmp/` | 构建暂存、工具临时文件 |
@@ -46,7 +53,13 @@ Film Edge 给已调好色的照片加框。Windows 默认由 Vulkan 合成照片
 | `exports/` | 默认导出目录（可更改） |
 | `test-output/` | 自检图片、界面截图和报告 |
 
-开发版和 macOS 包可通过父目录中的 `film-edge.workspace.json` 定位工作区。macOS 包通过 `film-edge.install.json` 中的绝对路径支持从 Finder 复制出的应用。Windows 包以 EXE 所在目录定位，打包时省去这份安装记录。Windows 的设置、配方和应用缓存位于 `.film-edge-data/`，运行临时文件位于 `.tmp/runtime/`，默认导出位于 `exports/`。自选保存位置按所选的绝对路径记忆。
+| 版本 | 工作区 |
+| --- | --- |
+| macOS 下载版 | `~/Library/Application Support/Film Edge/` |
+| Windows 便携版 | `Film Edge.exe` 所在的文件夹 |
+| 开发版和自建的 macOS 外置盘版 | 源码所在的工作区，由 `film-edge.workspace.json` 标识。自建的外置盘版复制到「应用程序」后通过安装记录读取原工作区。 |
+
+设置、配方和应用缓存位于工作区的 `.film-edge-data/`，运行临时文件位于 `.tmp/runtime/`，默认导出到 `exports/`。自选保存位置按绝对路径记忆。使用外置磁盘保存照片时，请在导出前连接所选磁盘。
 
 ## 开发与构建
 
@@ -60,18 +73,18 @@ npm start
 
 ### macOS
 
-使用 macOS Command Line Tools 中的 Swift 编译器构建 Metal / CoreText 模块。开发时可用 `npm run build:native` 单独生成模块，再用 `npm start` 查看原生渲染。打包时会自动编译并嵌入该模块。
+在 Apple 芯片 Mac 上构建。需要 Xcode Command Line Tools 和带 `pip` 的 Python 3。打包时会自动编译并嵌入 Metal / CoreText 模块。
 
 ```sh
-npm run build:native
-node scripts/test-native.cjs
-npm run build:mac
-node scripts/verify-build.cjs darwin arm64
+node scripts/install-dmg-tools.cjs
+npm run build:mac -- --release
+npm run build:dmg
+node scripts/verify-installation.cjs arm64 --release
 ```
 
-使用 `node scripts/install-dmg-tools.cjs` 和 `npm run build:dmg` 可生成 DMG。DMG 的 Python 构建库安装在工作区 `.cache/dmg-python/`。macOS 包采用本地 ad-hoc 签名。原生模块的 Foundation 用户目录和缓存指向 `.film-edge-data/native-home/`。
+发布镜像位于 `dist/Film-Edge-0.3.4-macOS-arm64.dmg`。`--release` 生成可独立安装的应用。安装自检会挂载 DMG，验证 Finder 布局和签名，并将应用复制到源码目录外的临时目录实际运行。自检使用独立的用户目录，检查 Metal 及 JPEG、PNG、LZW TIFF 导出。
 
-macOS 已验证窗口操作、JPEG/PNG/TIFF 导出和外置盘启动。早期版本的验证细节见 [docs/VALIDATION.md](docs/VALIDATION.md)。保存位置的集成检查使用 `node scripts/check-output-directory.cjs`，体积测量使用 `npm run measure:size`。
+使用 `npm run build:mac` 可构建绑定外置工作区的自用版，读取该工作区原有的设置和配方。使用 `npm run build:native` 可为开发版单独生成原生模块，再用 `node scripts/test-native.cjs` 验证图像导出。早期版本的窗口操作和外置盘验证详见 [macOS 0.3.1 验证记录](docs/VALIDATION.md)。
 
 ### Windows
 
@@ -90,10 +103,7 @@ node scripts/package.cjs win32 x64
 node scripts/verify-build.cjs win32 x64
 ```
 
-构建产物位于 `dist/Film Edge-win32-x64/Film Edge.exe` 和 `dist/Film-Edge-0.3.4-Windows-x64.zip`。便携包自带渲染器和字库，原生片边需要 Vulkan 驱动。将 ZIP 完整解压后双击 EXE。源码位于 `windows-port` 分支。
-
-- 本机 EXE 位于 `../Windows 便携版/Film Edge 0.3.4-win32-x64/Film Edge.exe`
-- 本机 ZIP 位于 `../Windows 便携版/Film-Edge-0.3.4-Windows-x64.zip`
+构建产物位于 `dist/Film Edge-win32-x64/Film Edge.exe` 和 `dist/Film-Edge-0.3.4-Windows-x64.zip`。便携包自带 Electron、Sharp、原生渲染器和字库。
 
 把完整应用目录移走后，可以把新目录作为 `node scripts/verify-build.cjs win32 x64` 的最后一个参数，再运行一次包内自检。
 
@@ -130,7 +140,10 @@ CineStill 120 采用原版 Film Edge 页面的加宽厂名、独立 `800T`、帧
 
 macOS 原生路径通过 CoreText 使用 Helvetica Neue、Menlo 和 Arial Narrow。Windows 使用原版非 Apple 路径的自由字体映射，Helvetica Neue Medium 由 Nimbus Sans Bold 绘出。两个平台的字形与抗锯齿细节会有差异。本次视觉检查使用 Windows 成品及 SpektraLab 的样图。macOS 实机结果见 [既有 macOS 验收记录](docs/VALIDATION.md)。
 
-## 来源
+## 反馈
 
-[SpektraLab](https://github.com/JamesQiu2005/SpektraLab) · GPL-3.0-or-later。
-本项目为独立派生工具，许可证及修改说明见 `LICENSE` 与 `NOTICE.md`。
+报告问题时请附上 Film Edge 版本、操作系统、芯片架构和复现步骤。[GitHub Issues](https://github.com/ChocoOrange27/Film-Edge/issues)
+
+## 许可证与来源
+
+Film Edge 是基于 SpektraLab 制作的独立派生工具，采用 GPL-3.0-or-later。上游版本、随附字体的许可和本项目修改记录随源码提供。[许可证](LICENSE) · [来源与修改说明](NOTICE.md) · [SpektraLab](https://github.com/JamesQiu2005/SpektraLab)
