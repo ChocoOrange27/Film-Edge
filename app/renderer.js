@@ -3,11 +3,12 @@ const api=window.filmEdge;
 const $=id=>document.getElementById(id);
 const icon=name=>`<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 let catalog,defaults,demo,items=[],selectedId=null,presets=[],activePreset='',busy=false,importing=false;
-let previewSerial=0,previewTimer,saveTimer,toastTimer,compare=false,spaceCompare=false,dragDepth=0;
+let saveTimer,toastTimer,compare=false,spaceCompare=false,dragDepth=0;
 let bootInfo,selectingOutput=false;
 let previewScene=null,photoNodes=[],pan=null,wheelTimer,wheelGesture=false;
 let cropDraft=null,cropViewport=null;
 const Crop=window.FilmEdgeCrop;
+const {schedule:schedulePreview,adjust:adjustPreview,cancel:cancelPreview}=window.FilmEdgePreview.createPreviewScheduler(requestPreview);
 const histories=new Map();
 function current(){return items.find(i=>i.id===selectedId);}
 function editSettings(){return cropDraft?.settings||current()?.settings;}
@@ -42,11 +43,13 @@ function persist(){
   if(cropDraft)return;
   clearTimeout(saveTimer);saveTimer=setTimeout(()=>api.saveState({settings:current()?.settings||defaults,presets}).catch(e=>notify(`配方未能保存：${e.message}`,true)),400);
 }
-function update(values,{history=true,refresh=true,delay=80}={}) {
+function update(values,{history=true,refresh=true,delay=80,fromSlider=false}={}) {
   const item=current();if(!item)return;if(history)remember();Object.assign(editSettings(),values);if(!cropDraft)activePreset='';
   if(refresh)refreshControls();
   const local=Object.keys(values).every(k=>['cropX','cropY','zoom','exportFormat','quality','longEdge','autoNumber'].includes(k));
-  if(local&&previewScene){drawPhoto();}else schedulePreview(delay);
+  if(local&&previewScene)drawPhoto();
+  else if(!local&&fromSlider&&$('quickPreview').checked)adjustPreview();
+  else schedulePreview(delay);
   persist();
 }
 function fitPreview(){
@@ -155,14 +158,14 @@ function select(id){
   $('preview').toggleAttribute('hidden',!item);$('emptyState').hidden=!!item;$('stageGuide').hidden=!item;$('demoBadge').hidden=!item?.demo;
   $('currentName').textContent=item?.name||'尚未导入照片';$('sourceSize').textContent=item?`${item.width} × ${item.height} · ${item.format.toUpperCase()}`:'';
   $('frameSummary').textContent='';$('outputSize').textContent='';$('cropNote').hidden=true;
-  $('originalPreview').src=item?.thumbnail||'';if(item)schedulePreview(0);else{previewSerial++;$('previewBusy').hidden=true;}
+  $('originalPreview').src=item?.thumbnail||'';if(item)schedulePreview(0);else{cancelPreview();$('previewBusy').hidden=true;}
 }
 function removeItem(id){const idx=items.findIndex(i=>i.id===id);items=items.filter(i=>i.id!==id);histories.delete(id);api.remove([id]).catch(()=>{});if(selectedId===id)select(items[Math.min(idx,items.length-1)]?.id||null);else{renderList();refreshControls();}}
 function setCompare(){const shown=compare||spaceCompare;$('showOriginal').classList.toggle('active',shown);$('showFrame').classList.toggle('active',!shown);$('preview').toggleAttribute('hidden',shown||!current());$('originalPreview').hidden=!shown||!current();$('stageGuide').hidden=shown||!current();}
-async function requestPreview(){
-  const item=current();if(!item)return;const serial=++previewSerial,s=copy(editSettings());$('previewBusy').hidden=false;
+async function requestPreview(quick,isCurrent){
+  const item=current();if(!item)return;const s=copy(editSettings());$('previewBusy').hidden=false;
   try{
-    const result=await api.preview(item.id,s);if(serial!==previewSerial||selectedId!==item.id)return;
+    const result=await api.preview(item.id,s,quick);if(!isCurrent()||selectedId!==item.id)return;
     const doc=new DOMParser().parseFromString(result.svg,'image/svg+xml'),svg=doc.documentElement;
     if(svg.nodeName!=='svg')throw new Error('预览图格式无效');
     $('preview').setAttribute('viewBox',svg.getAttribute('viewBox'));$('preview').replaceChildren(...Array.from(svg.childNodes,child=>document.importNode(child,true)));
@@ -170,9 +173,8 @@ async function requestPreview(){
     $('frameSummary').textContent=`${result.format} · ${result.stock}`;$('outputSize').textContent=`导出 ${result.width} × ${result.height} px`;
     drawPhoto();
     setCompare();
-  }catch(e){if(serial===previewSerial){$('previewBusy').hidden=true;notify(`预览失败：${e.message}`,true);}}
+  }catch(e){if(isCurrent()){$('previewBusy').hidden=true;notify(`预览失败：${e.message}`,true);}}
 }
-function schedulePreview(delay=80){clearTimeout(previewTimer);previewSerial++;previewTimer=setTimeout(requestPreview,delay);}
 async function importImages(folder=false,files){
   if(cropDraft){notify('先应用或取消当前裁切，再导入照片');return;}
   if(importing)return;importing=true;$('importCard').disabled=true;
@@ -210,6 +212,11 @@ function bind(){
   for(const id of ['cropBack','cropCancel'])$(id).addEventListener('click',()=>leaveCrop(false));$('cropApply').addEventListener('click',()=>leaveCrop(true));
   $('cropZoom').addEventListener('pointerdown',remember);$('cropZoom').addEventListener('input',()=>{if(cropDraft)update(Crop.zoom(previewScene,cropDraft.settings,Number($('cropZoom').value)),{history:false,refresh:false});});
   $('cropReset').addEventListener('click',()=>update({zoom:1,cropX:0,cropY:0},{refresh:false}));$('cropUndo').addEventListener('click',undo);$('cropGrid').addEventListener('change',()=>{const grid=$('feCropGrid');if(grid)grid.style.display=$('cropGrid').checked?'':'none';});
+  $('quickPreview').addEventListener('change',()=>{
+    const quickPreview=$('quickPreview').checked;
+    api.saveState({quickPreview}).catch(e=>notify(`预览偏好未能保存：${e.message}`,true));
+    if(!quickPreview&&current())schedulePreview(0);
+  });
   for(const el of document.querySelectorAll('[data-setting]')){
     const continuous=el.type==='range'||el.type==='text';
     if(el.type==='range')el.addEventListener('pointerdown',remember);
@@ -220,7 +227,7 @@ function bind(){
       const values={[key]:value};
       if(['format','orientation','rotation'].includes(key))Object.assign(values,{cropX:0,cropY:0,zoom:1});
       if(key==='format'&&(value==='135_sprocket'||catalog.formats.find(f=>f.id===value).group==='cine'))values.view='strip';
-      update(values,{history:!continuous,refresh:el.type!=='text',delay:el.type==='text'?220:60});
+      update(values,{history:!continuous,refresh:el.type!=='text',delay:el.type==='text'?220:60,fromSlider:el.type==='range'});
       if(el.type==='text'){$('presetSelect').value='';$('deletePreset').disabled=true;}
     };
     el.addEventListener(continuous?'input':'change',changed);
@@ -286,6 +293,7 @@ function bind(){
 async function start(){
   try{
     bootInfo=await api.bootstrap();({catalog,defaults,presets,demo}=bootInfo);
+    $('quickPreview').checked=bootInfo.quickPreview===true;
     const isMac=bootInfo.platform==='darwin';
     document.body.classList.toggle('mac',isMac);
     $('addPhotos').title=`导入照片 · ${isMac?'⌘O':'Ctrl+O'}`;

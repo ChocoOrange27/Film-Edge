@@ -6,7 +6,7 @@ const {settings:normalize}=require('./settings.cjs');
 const cleanPresets=value=>Array.isArray(value)?value.slice(0,100).filter(x=>x&&typeof x.name==='string').map(x=>({id:typeof x.id==='string'?x.id.slice(0,80):crypto.randomUUID(),name:x.name.slice(0,40),settings:normalize(x.settings)})):[];
 function clean(value,fallback){
   const outputDir=typeof value?.outputDir==='string'&&value.outputDir.length<=4096&&!value.outputDir.includes('\0')&&path.isAbsolute(value.outputDir)?path.resolve(value.outputDir):fallback;
-  return{settings:normalize(value?.settings),presets:cleanPresets(value?.presets),outputDir};
+  return{settings:normalize(value?.settings),presets:cleanPresets(value?.presets),outputDir,quickPreview:value?.quickPreview===true};
 }
 class Preferences {
   constructor(file,defaultOutput){

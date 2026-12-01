@@ -33,7 +33,11 @@ const records=new Map();let win,choosingOutput=false,lastExportDirectory;
 const stateFile=path.join(dataDir,'preferences.json');
 const preferences=new Preferences(stateFile,path.join(workspace,'exports'));
 async function saveState(value){
-  await preferences.update({settings:value?.settings,presets:value?.presets});return true;
+  const patch={};
+  if(value?.settings!==undefined)patch.settings=value.settings;
+  if(value?.presets!==undefined)patch.presets=value.presets;
+  if(typeof value?.quickPreview==='boolean')patch.quickPreview=value.quickPreview;
+  await preferences.update(patch);return true;
 }
 async function chooseOutputDirectory(){
   if(batch.running)throw new Error('导出完成后再更改保存位置');
@@ -69,7 +73,7 @@ handle('bootstrap',async()=>{
   let demo=[...records.values()].find(r=>r.demo);
   if(!demo){demo=await images.readImage(path.join(__dirname,'../assets/demo-street.jpg'),'demo',true);records.set(demo.id,demo);}
   const saved=preferences.snapshot();
-  return{catalog:{formats:catalog.formats,stocks:catalog.stocks.map(({look,edgeWords,...s})=>s)},defaults:saved.settings,presets:saved.presets,demo:images.publicImage(demo),outputDir:saved.outputDir,workspace,platform:process.platform,version:app.getVersion()};
+  return{catalog:{formats:catalog.formats,stocks:catalog.stocks.map(({look,edgeWords,...s})=>s)},defaults:saved.settings,presets:saved.presets,demo:images.publicImage(demo),outputDir:saved.outputDir,quickPreview:saved.quickPreview,workspace,platform:process.platform,version:app.getVersion()};
 });
 handle('import:dialog',async(folder=false)=>{
   const selected=await dialog.showOpenDialog(win,{title:folder?'导入照片文件夹':'导入照片',defaultPath:workspace,properties:folder?['openDirectory']:['openFile','multiSelections'],filters:folder?undefined:[{name:'照片 · JPEG / PNG / TIFF',extensions:['jpg','jpeg','png','tif','tiff']}]});
@@ -83,7 +87,7 @@ handle('import:paths',async(paths)=>{
   return importPaths(files);
 });
 handle('images:remove',async(ids)=>{if(Array.isArray(ids))for(const id of ids)if(id!=='demo')records.delete(id);return true;});
-handle('preview',async(id,input)=>{const record=records.get(id);if(!record)throw new Error('照片已从列表移除，请重新导入');return images.preview(record,input);});
+handle('preview',async(id,input,quick)=>{const record=records.get(id);if(!record)throw new Error('照片已从列表移除，请重新导入');return images.preview(record,input,quick===true);});
 handle('state:save',saveState);
 handle('export:cancel',async()=>{batch.cancel();return true;});
 handle('exports:choose',chooseOutputDirectory);

@@ -26,6 +26,22 @@ test('JPEG, PNG and TIFF roundtrip through the actual export path with matching 
   }
   assert.equal(crypto.createHash('sha256').update(await fs.readFile(record.file)).digest('hex'),before,'input must remain byte-identical');
 });
+test('quick preview lowers only the preview resolution, with the same scene and export dimensions',async()=>{
+  await fs.mkdir(root,{recursive:true});
+  const file=path.join(root,'preview-resolution.png');
+  await sharp({create:{width:1800,height:1200,channels:3,background:'#4090c0'}}).png().toFile(file);
+  const record=await readImage(file),settings={longEdge:1024};
+  const full=await preview(record,settings),quick=await preview(record,settings,true);
+  const longEdge=result=>{
+    const [,width,height]=/^<svg\b[^>]*\bwidth="(\d+)" height="(\d+)"/.exec(result.svg);
+    return Math.max(Number(width),Number(height));
+  };
+  assert.equal(longEdge(full),1600);
+  assert.equal(longEdge(quick),800);
+  assert.deepEqual(quick.scene,full.scene);
+  assert.deepEqual([quick.width,quick.height],[full.width,full.height]);
+  assert.equal(Math.max(quick.width,quick.height),1024);
+});
 test('full-size export accepts a photo whose PNG data exceeds the SVG attribute limit',async()=>{
   await fs.mkdir(root,{recursive:true});
   const raw={width:2300,height:1800,channels:3};

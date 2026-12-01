@@ -50,11 +50,12 @@ async function previewSource(record) {
   previews.set(record.id,source);while(previews.size>3)previews.delete(previews.keys().next().value);
   return source;
 }
-async function preview(record,input) {
-  const {uri,scatter}=await previewSource(record),L=layout(input,record),scale=Math.min(1,1600/Math.max(L.out.width,L.out.height));
+async function preview(record,input,quick=false) {
+  const maxLong=quick===true?800:1600;
+  const {uri,scatter}=await previewSource(record),L=layout(input,record),scale=Math.min(1,maxLong/Math.max(L.out.width,L.out.height));
   const surface=await native.materials(L,Math.max(1,Math.round(L.out.width*scale)),Math.max(1,Math.round(L.out.height*scale)),
     {opaquePhoto:record.hasAlpha===false,photo:placeScatterPhoto(scatter,L,record)});
-  const render=renderSvg(input,record,{imageUri:uri,maxLong:1600,materials:surface});
+  const render=renderSvg(input,record,{imageUri:uri,maxLong,materials:surface});
   const original=render.layout.out;
   const s=normalize(input),factor=s.longEdge>0?Math.min(1,s.longEdge/Math.max(original.width,original.height)):1;
   return {svg:render.svg,scene:render.scene,original:uri,materialEngine:render.materialEngine,width:Math.round(original.width*factor),height:Math.round(original.height*factor),cropped:render.cropped,retainedFraction:render.retainedFraction,format:render.layout.fmt.label,stock:render.layout.stock.name};

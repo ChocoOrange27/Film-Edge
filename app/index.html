@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="crop.css">
   <script src="crop.js" defer></script>
+  <script src="preview.js" defer></script>
   <script src="renderer.js" defer></script>
 </head>
 <body>
@@ -55,7 +56,12 @@
     <div class="canvas-footer"><span id="selectionPosition">01 / 01</span><span id="footnote">FILM REBATE · 本地胶片边框</span><button id="openCropBottom" class="text-button">调整构图</button><div class="zoom-controls" hidden><button id="zoomOut" aria-label="缩小照片内容">−</button><span id="zoomValue">1.00×</span><button id="zoomIn" aria-label="放大照片内容">＋</button></div></div>
   </main>
   <aside class="inspector" aria-label="边框设置">
-    <div class="inspector-heading"><h1>边框设置</h1><span>FILM REBATE</span></div>
+    <div class="inspector-heading">
+      <h1>边框设置</h1>
+      <label class="checkbox-row" title="调整滑块时先显示低分辨率边框，停手后恢复清晰预览">
+        <input id="quickPreview" type="checkbox"><span>快速调参预览</span>
+      </label>
+    </div>
     <div class="inspector-scroll" id="inspectorScroll">
       <section class="recipe-section"><label for="presetSelect" class="section-label">我的配方</label><div class="inline"><select id="presetSelect"><option value="">未保存的样式</option></select><button id="savePreset" class="icon-button outlined" title="保存当前参数为配方" aria-label="保存配方"><svg class="icon"><use href="#i-plus"/></svg></button><button id="deletePreset" class="icon-button" title="删除选中的配方" aria-label="删除配方" disabled><svg class="icon"><use href="#i-trash"/></svg></button></div></section>
       <section class="control-section"><div class="section-label"><span class="section-number">01</span>胶卷</div><div id="stockCard" class="stock-card"><span id="stockSwatch" class="stock-swatch"></span><div><strong id="stockName">Portra 400</strong><span id="stockDetail">KODAK · ISO 400</span></div><svg class="icon"><use href="#i-film"/></svg></div><select id="stockId" data-setting="stockId" aria-label="胶卷型号"></select><p class="hint">只改变片边，照片颜色由你决定。</p></section>
