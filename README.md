@@ -13,7 +13,7 @@
   <a href="#开发与构建">开发与构建</a>
 </p>
 
-![同一张街景照片的原图与 Kodak Portra 400 的 135 胶片边框成片](docs/images/film-edge-cover.webp)
+![路灯与月亮的原图与 Kodak Portra 400 的 135 胶片边框成片](docs/images/film-edge-cover.webp)
 
 <p align="center"><sub>左为原图，右为 Kodak Portra 400 · 135 全画幅成片。</sub></p>
 
@@ -21,12 +21,27 @@ Film Edge 是一款离线胶片边框工具，支持 Apple 芯片 Mac 和 Window
 
 ## 下载与安装
 
-| 平台 | 下载 0.3.4 | 系统与验证环境 |
+| 平台 | 下载 0.3.4 预览版 | 系统与验证环境 |
 | --- | --- | --- |
-| macOS · Apple 芯片 | [DMG 安装镜像](https://github.com/ChocoOrange27/Film-Edge/releases/tag/v0.3.4-macos-arm64) | macOS 13 或更新版本。在 macOS 27.2.1 arm64 上验证。 |
-| Windows · x64 | [便携 ZIP](https://github.com/ChocoOrange27/Film-Edge/releases/tag/v0.3.4-windows-x64) | 在 Windows 11 25H2 x64 上验证。 |
+| macOS · Apple 芯片 | [DMG 安装镜像](https://github.com/ChocoOrange27/Film-Edge/releases/download/v0.3.4-macos-arm64/Film-Edge-0.3.4-macOS-arm64.dmg) · [发布说明](https://github.com/ChocoOrange27/Film-Edge/releases/tag/v0.3.4-macos-arm64) | macOS 13 或更新版本。在 macOS 27.2.1 arm64 上验证。 |
+| Windows · x64 | [便携 ZIP](https://github.com/ChocoOrange27/Film-Edge/releases/download/v0.3.4-windows-x64-9c0cf4d/Film-Edge-0.3.4-Windows-x64-9c0cf4d.zip) · [发布说明](https://github.com/ChocoOrange27/Film-Edge/releases/tag/v0.3.4-windows-x64-9c0cf4d) | 在 Windows 11 25H2 x64 上验证。 |
 
-- **macOS** 打开 DMG，把 `Film Edge.app` 拖入「应用程序」，再从该文件夹打开。发布包采用 ad-hoc 签名。如系统提示无法验证开发者，先核对 Release 中的 SHA-256，再按 Apple 的说明操作。 [Apple 安装说明](https://support.apple.com/zh-cn/102445)
+两个发布包均基于提交 `9c0cf4d` 构建。 [下载对应源码 ZIP](https://github.com/ChocoOrange27/Film-Edge/archive/9c0cf4d61b34711c133ea608ab896d1a6ced9472.zip)
+
+<details>
+<summary>SHA-256 校验值</summary>
+
+```text
+Film-Edge-0.3.4-macOS-arm64.dmg
+c7d0a96e60a3c709b7b5b4bb2f53f22e3ad2d0bdc4eb458f00a7e0ed22bc9551
+
+Film-Edge-0.3.4-Windows-x64-9c0cf4d.zip
+eea25ebbe86fb01445416424f373554580b9f87da158de94aae14aeb26afb3cf
+```
+
+</details>
+
+- **macOS** 打开 DMG，把 `Film Edge.app` 拖入「应用程序」，再从该文件夹打开。发布包采用 ad-hoc 签名。如系统提示无法验证开发者，先用上面的 SHA-256 校验 DMG，再按 Apple 的说明操作。 [Apple 安装说明](https://support.apple.com/zh-cn/102445)
 - **Windows** 将 ZIP 完整解压到可写文件夹，再双击 `Film Edge.exe`。移动时请一起复制 EXE 所在的完整文件夹。GPU 渲染需要支持 Vulkan 的显卡驱动，应用也提供 SVG 兼容渲染。
 
 ## 快速开始
@@ -81,4 +96,4 @@ macOS 使用 Metal 和 CoreText，Windows x64 使用 Vulkan。完整的打包命
 
 ## 许可证与来源
 
-Film Edge 基于 SpektraLab 的片边布局、字模和渲染代码制作，采用 GPL-3.0-or-later。图例使用 SpektraLab 随附的演示照片。上游版本、字体许可和修改记录随源码提供。 [许可证](LICENSE) · [来源与修改说明](NOTICE.md) · [SpektraLab](https://github.com/JamesQiu2005/SpektraLab)
+Film Edge 基于 SpektraLab 的片边布局、字模和渲染代码制作，采用 GPL-3.0-or-later。上游版本、字体许可、演示照片来源和修改记录随源码提供。 [许可证](LICENSE) · [来源与修改说明](NOTICE.md) · [SpektraLab](https://github.com/JamesQiu2005/SpektraLab)

@@ -102,7 +102,10 @@ Changes made on 2026-11-30 (0.3.4):
 
 Selected unmodified upstream files are in `third_party/SpektraLab/`, with
 their original comments and notice. `scripts/extract-upstream.py` produces
-`src/upstream-data.json` directly from them. The demo photo is copied from
+`src/upstream-data.json` directly from them.
+
+The bundled demo and README illustrations use `DSC_2390.jpg` (streetlight and
+moon), supplied for Film Edge. Earlier builds used the SpektraLab sample
 `app/SpektraLab/SampleSources/overscan/plain_street.jpg` at the revision above.
 
 SpektraLab's spectral profiles and print LUTs are not used or bundled.

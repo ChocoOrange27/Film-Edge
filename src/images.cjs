@@ -26,7 +26,7 @@ async function readImage(file,id=crypto.randomUUID(),demo=false) {
   const swap=[5,6,7,8].includes(meta.orientation),width=swap?meta.height:meta.width,height=swap?meta.width:meta.height;
   if(!width||!height)throw new Error('无法读取图片尺寸');
   const thumb=await sharp(file,INPUT).autoOrient().resize(240,180,{fit:'inside',withoutEnlargement:true}).toColourspace('srgb').jpeg({quality:80}).toBuffer();
-  return{id,file,name:demo?'街头 · 演示照片':path.basename(file),width,height,format:meta.format,depth:meta.depth,hasAlpha:meta.hasAlpha,thumbnail:`data:image/jpeg;base64,${thumb.toString('base64')}`,demo};
+  return{id,file,name:demo?'路灯与月亮':path.basename(file),width,height,format:meta.format,depth:meta.depth,hasAlpha:meta.hasAlpha,thumbnail:`data:image/jpeg;base64,${thumb.toString('base64')}`,demo};
 }
 function orientedPhoto(record) {
   return sharp(record.file,INPUT).autoOrient().toColourspace('srgb');
