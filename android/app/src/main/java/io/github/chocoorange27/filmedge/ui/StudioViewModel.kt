@@ -174,7 +174,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
             scheduler = PreviewScheduler(viewModelScope) { quick, isCurrent ->
                 renderPreview(quick, isCurrent)
             }
-            loadDemoPhoto()
+            loadDemoPhotoInternal()
             _state.update { it.copy(ready = true) }
         } catch (e: CancellationException) {
             throw e
@@ -193,12 +193,21 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     // ------------------------------------------------------------ queue ops
 
     fun loadDemoPhoto() {
-        val imp = importer ?: return
         viewModelScope.launch {
-            runCatching { imp.loadDemoPhoto() }
-                .onSuccess { record ->
-                    stateMutex.withLock {
-                        if (_state.value.queue.any { it.id == record.id }) return@withLock
+            initJob?.join()
+            loadDemoPhotoInternal()
+        }
+    }
+
+    private suspend fun loadDemoPhotoInternal() {
+        val imp = importer ?: return
+        runCatching { imp.loadDemoPhoto() }
+            .onSuccess { record ->
+                stateMutex.withLock {
+                    val existing = _state.value.queue.firstOrNull { it.id == record.id }
+                    if (existing != null) {
+                        _state.update { it.copy(selectedId = existing.id) }
+                    } else {
                         val settings = _state.value.defaults
                         _state.update {
                             it.copy(
@@ -207,16 +216,17 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                             )
                         }
                     }
-                    schedulePreview(0L)
                 }
-                .onFailure { notify("演示样张载入失败：${it.message}", true) }
-        }
+                schedulePreview(0L)
+            }
+            .onFailure { notify("演示样张载入失败：${it.message}", true) }
     }
 
     fun importPhotos(uris: List<Uri>, copyToCache: Boolean = false) {
-        val imp = importer ?: return
         if (uris.isEmpty()) return
         viewModelScope.launch {
+            initJob?.join()
+            val imp = importer ?: return@launch
             val (records, errors) = runCatching { imp.importUris(uris, copyToCache) }
                 .getOrElse { emptyList<PhotoRecord>() to listOf(it.message ?: "导入失败") }
             addImported(records, errors)
@@ -224,8 +234,9 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun importFolder(treeUri: Uri) {
-        val imp = importer ?: return
         viewModelScope.launch {
+            initJob?.join()
+            val imp = importer ?: return@launch
             val (records, errors) = runCatching { imp.importFolder(treeUri) }
                 .getOrElse { emptyList<PhotoRecord>() to listOf(it.message ?: "导入失败") }
             if (records.isEmpty() && errors.isEmpty()) {
