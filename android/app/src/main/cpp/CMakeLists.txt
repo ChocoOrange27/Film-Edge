@@ -19,6 +19,8 @@ if(NOT EXISTS "${FILMEDGE_GENERATED_NATIVE_DIR}/vulkan_gpu_android.cpp")
 endif()
 
 add_library(filmedge_native SHARED
+    AndroidRenderer.cpp
+    CpuSurfaceRenderer.cpp
     FilmEdgeJni.cpp
     "${FILMEDGE_GENERATED_NATIVE_DIR}/vulkan_gpu_android.cpp"
     "${SPEKTRA_ENGINE_DIR}/src/core/json.cpp"
@@ -27,12 +29,21 @@ add_library(filmedge_native SHARED
 )
 
 target_include_directories(filmedge_native PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}"
     "${FILMEDGE_GENERATED_NATIVE_DIR}"
     "${SPEKTRA_ENGINE_DIR}/src/core"
     "${SPEKTRA_ENGINE_DIR}/src/gpu"
     "${SPEKTRA_ENGINE_DIR}/src/pipeline"
     "${SPEKTRA_ENGINE_DIR}/third_party/stb"
     "${SPEKTRA_ENGINE_DIR}/third_party/volk"
+)
+
+# The CPU fallback and the glyph rasteriser are the whole render path on a
+# device without Vulkan, so they keep -O2 even in a Debug build.
+set_source_files_properties(
+    CpuSurfaceRenderer.cpp
+    "${SPEKTRA_ENGINE_DIR}/src/pipeline/edge_raster.cpp"
+    PROPERTIES COMPILE_OPTIONS "-O2"
 )
 
 target_compile_definitions(filmedge_native PRIVATE _USE_MATH_DEFINES)

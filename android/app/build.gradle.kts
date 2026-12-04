@@ -99,8 +99,18 @@ abstract class PrepareSpektraNative : DefaultTask() {
             "$tableOpen\n    {\"fe_surface\", 6, kWorkgroup},\n};" +
             upstream.substring(end + tableClose.length)
 
+        // storage_range_limit_ is private, so the host reads it through an
+        // accessor added to the class rather than a free function.
+        val privateMarker = "\nprivate:\n"
+        val privateAt = reduced.indexOf(privateMarker)
+        require(privateAt >= 0) { "The pinned SpektraLab VulkanGpu private section could not be located." }
+        val accessor = "\n    // Film Edge: the device's real storage-buffer range, read before a frame's\n" +
+            "    // buffers are allocated rather than after a dispatch has failed.\n" +
+            "    uint64_t film_edge_storage_range_limit() const { return static_cast<uint64_t>(storage_range_limit_); }\n"
+        val withAccessor = reduced.substring(0, privateAt) + accessor + reduced.substring(privateAt)
+
         val namespaceClose = "\n}  // namespace spk::gpu"
-        val insertAt = reduced.lastIndexOf(namespaceClose)
+        val insertAt = withAccessor.lastIndexOf(namespaceClose)
         require(insertAt >= 0) { "The pinned SpektraLab namespace close could not be located." }
         val query = "\n\n" +
             "// The reduced table drops the upstream probes, so the host asks which kernels\n" +
@@ -108,8 +118,13 @@ abstract class PrepareSpektraNative : DefaultTask() {
             "uint32_t film_edge_kernel_bindings(const char* name) {\n" +
             "    const KernelSpec* spec = find_kernel(name);\n" +
             "    return spec ? spec->bindings : 0u;\n" +
+            "}\n\n" +
+            "// 0 when the backend is not the Vulkan one.\n" +
+            "uint64_t film_edge_max_storage_buffer_range(const Gpu* gpu) {\n" +
+            "    const VulkanGpu* vulkan = dynamic_cast<const VulkanGpu*>(gpu);\n" +
+            "    return vulkan ? vulkan->film_edge_storage_range_limit() : 0ull;\n" +
             "}\n"
-        return reduced.substring(0, insertAt) + query + reduced.substring(insertAt)
+        return withAccessor.substring(0, insertAt) + query + withAccessor.substring(insertAt)
     }
 
     @TaskAction
