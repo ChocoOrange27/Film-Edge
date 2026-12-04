@@ -83,6 +83,26 @@ CineStill 120 采用原版 Film Edge 页面的加宽厂名、独立 `800T`、帧
 
 macOS 原生路径通过 CoreText 使用 Helvetica Neue、Menlo 和 Arial Narrow。Windows 使用原版非 Apple 路径的自由字体映射，Helvetica Neue Medium 由 Nimbus Sans Bold 绘出。两个平台的字形与抗锯齿细节会有差异。本次视觉检查使用 Windows 成品及 SpektraLab 的样图。macOS 实机结果见 [既有 macOS 验收记录](VALIDATION.md)。
 
+## Android
+
+Android 原生客户端位于 `android/`，基于 Kotlin + Jetpack Compose + NDK C++20（`minSdk = 29`，`targetSdk = 35`，支持 `arm64-v8a` 与 `x86_64`）。构建时自动从 `third_party/SpektraLab-Windows/engine` 只读抽取片边着色器、字形光栅化代码与精简后的 Vulkan 后端，并用 NDK 自带 `glslc` 编译为 `fe_surface.spv`，不修改任何桌面或上游文件。
+
+需要 JDK 17、Android SDK `platforms;android-35`、`build-tools;35.0.0`、NDK `27.2.12479018` 和 CMake `3.31.1`。Windows 上请将 Android SDK / NDK 安装在纯 ASCII 路径下（本机便携环境见 `scripts/android-env.ps1`）。
+
+```sh
+cd android
+./gradlew testDebugUnitTest assembleRelease
+# 若已连接 Android 10+ 真机或模拟器，可运行 Vulkan vs CPU 一致性测试：
+./gradlew connectedDebugAndroidTest
+```
+
+Release 构建默认开启 R8 代码与资源瘦身（产物 `android/app/build/outputs/apk/release/app-release.apk`，约 5.7 MB）。如需使用正式签名证书，可设置环境变量 `FILMEDGE_KEYSTORE_PATH`、`FILMEDGE_KEYSTORE_PASSWORD`、`FILMEDGE_KEY_ALIAS`、`FILMEDGE_KEY_PASSWORD`；未设置时自动使用本地调试证书签名以保持预览包可直接安装。
+
+### Android 实测
+
+- **JVM 单元测试**：129 项全部通过（覆盖 108 组 313 参数与 25,643 个印字对象的桌面 `<= 1e-9` 一致性测试、12 组裁切数学、OTF GPOS 字距解析、偏好存储、预览防抖与状态逻辑）。
+- **真机实测**：在 Redmi K20 Pro（Android 11 / Snapdragon 855 Plus / Adreno 640）上实测导入、裁切与导出；将手机导出的 `Kodak Gold 200 · 135 XPan`（`969 × 1844`）与 Windows 桌面 Vulkan 同参数导出做逐像素比对，平均绝对色差仅 `0.303 / 255`（0.00% 像素差值超过 20）。
+
 ## 渲染路径
 
 Windows 原生渲染使用 SpektraLab 的 Vulkan 后端、片门与齿孔着色器、字形覆盖率栅格和印字扩散代码。片门的散射光会采样当前构图的照片边缘。Windows 使用上游支持的 Nimbus 字体及原项目的 Fuji、Ilford 点阵字模。macOS 使用原版 `overscan.metal` 和系统 CoreText 字体。两个平台共享片边布局、色相校准和导出的图层合成。
@@ -98,6 +118,7 @@ Film Edge 给已调好色的照片加框。Windows 默认由 Vulkan 合成照片
 | 目录 | 内容 |
 | --- | --- |
 | `app/`、`src/` | 桌面界面、系统接口、共享边框核心 |
+| `android/` | Android 原生客户端源码（Kotlin + Jetpack Compose + NDK Vulkan/CPU 渲染器） |
 | `native/` | Windows Vulkan 和 macOS Metal / CoreText 原生渲染模块源码 |
 | `third_party/` | 来自 SpektraLab 的固定版本源码 |
 | `assets/` | 演示图、应用图标、字模和轻量颗粒 |

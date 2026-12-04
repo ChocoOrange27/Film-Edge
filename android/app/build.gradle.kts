@@ -287,6 +287,32 @@ android {
         }
     }
 
+    signingConfigs {
+        val ksPath = System.getenv("FILMEDGE_KEYSTORE_PATH")
+        if (!ksPath.isNullOrBlank() && File(ksPath).isFile) {
+            create("release") {
+                storeFile = File(ksPath)
+                storePassword = System.getenv("FILMEDGE_KEYSTORE_PASSWORD").orEmpty()
+                keyAlias = System.getenv("FILMEDGE_KEY_ALIAS").orEmpty()
+                keyPassword = System.getenv("FILMEDGE_KEY_PASSWORD").orEmpty()
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+            // Use the external release keystore when provided, otherwise sign with
+            // the local debug key so sideloaded preview APKs remain directly installable.
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+        }
+    }
+
     externalNativeBuild {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")

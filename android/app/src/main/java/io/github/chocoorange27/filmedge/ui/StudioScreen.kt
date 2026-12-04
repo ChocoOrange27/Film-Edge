@@ -23,12 +23,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material.icons.filled.Restore
-import androidx.compose.material.icons.filled.Undo
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -221,7 +221,7 @@ private fun StudioToolbar(
         Spacer(Modifier.weight(1f))
 
         IconAction(onClick = { viewModel.undo() }, enabled = state.canUndo) {
-            Icon(Icons.Default.Undo, contentDescription = "撤回", Modifier.size(18.dp))
+            Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = "撤回", Modifier.size(18.dp))
         }
         IconAction(onClick = { viewModel.resetCurrentPhoto() }, enabled = state.current != null) {
             Icon(Icons.Default.Restore, contentDescription = "重置", Modifier.size(18.dp))

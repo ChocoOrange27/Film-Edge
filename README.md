@@ -17,16 +17,17 @@
 
 <p align="center"><sub>左为原图，右为 Kodak Portra 400 · 135 全画幅成片。</sub></p>
 
-Film Edge 是一款离线胶片边框工具，支持 Apple 芯片 Mac 和 Windows x64。你可以为每张照片独立取景，把常用边框存为配方，再单张或批量导出。照片在本机处理，原文件只读。
+Film Edge 是一款离线胶片边框工具，支持 Apple 芯片 Mac、Windows x64 和 Android 10+。你可以为每张照片独立取景，把常用边框存为配方，再单张或批量导出。照片在本机处理，原文件只读。
 
 ## 下载与安装
 
-| 平台 | 下载 0.3.4 预览版 | 系统与验证环境 |
+| 平台 | 下载预览版 | 系统与验证环境 |
 | --- | --- | --- |
-| macOS · Apple 芯片 | [DMG 安装镜像](https://github.com/ChocoOrange27/Film-Edge/releases/download/v0.3.4-macos-arm64/Film-Edge-0.3.4-macOS-arm64.dmg) · [发布说明](https://github.com/ChocoOrange27/Film-Edge/releases/tag/v0.3.4-macos-arm64) | macOS 13 或更新版本。在 macOS 27.2.1 arm64 上验证。 |
-| Windows · x64 | [便携 ZIP](https://github.com/ChocoOrange27/Film-Edge/releases/download/v0.3.4-windows-x64-9c0cf4d/Film-Edge-0.3.4-Windows-x64-9c0cf4d.zip) · [发布说明](https://github.com/ChocoOrange27/Film-Edge/releases/tag/v0.3.4-windows-x64-9c0cf4d) | 在 Windows 11 25H2 x64 上验证。 |
+| macOS · Apple 芯片 | [DMG 安装镜像（0.3.4）](https://github.com/ChocoOrange27/Film-Edge/releases/download/v0.3.4-macos-arm64/Film-Edge-0.3.4-macOS-arm64.dmg) · [发布说明](https://github.com/ChocoOrange27/Film-Edge/releases/tag/v0.3.4-macos-arm64) | macOS 13 或更新版本。在 macOS 27.2.1 arm64 上验证。 |
+| Windows · x64 | [便携 ZIP（0.3.4）](https://github.com/ChocoOrange27/Film-Edge/releases/download/v0.3.4-windows-x64-9c0cf4d/Film-Edge-0.3.4-Windows-x64-9c0cf4d.zip) · [发布说明](https://github.com/ChocoOrange27/Film-Edge/releases/tag/v0.3.4-windows-x64-9c0cf4d) | 在 Windows 11 25H2 x64 上验证。 |
+| Android · arm64 / x86_64 | [APK 安装包（0.4.0-android）](https://github.com/ChocoOrange27/Film-Edge/releases/download/v0.4.0-android/Film-Edge-0.4.0-android.apk) · [发布说明](https://github.com/ChocoOrange27/Film-Edge/releases/tag/v0.4.0-android) | Android 10（API 29）或更新版本。在 Redmi K20 Pro（Android 11 / Adreno 640）上实机验证。 |
 
-两个发布包均基于提交 `9c0cf4d` 构建。 [下载对应源码 ZIP](https://github.com/ChocoOrange27/Film-Edge/archive/9c0cf4d61b34711c133ea608ab896d1a6ced9472.zip)
+桌面端 0.3.4 发布包基于提交 `9c0cf4d` 构建。 [下载 0.3.4 源码 ZIP](https://github.com/ChocoOrange27/Film-Edge/archive/9c0cf4d61b34711c133ea608ab896d1a6ced9472.zip)
 
 <details>
 <summary>SHA-256 校验值</summary>
@@ -37,12 +38,16 @@ c7d0a96e60a3c709b7b5b4bb2f53f22e3ad2d0bdc4eb458f00a7e0ed22bc9551
 
 Film-Edge-0.3.4-Windows-x64-9c0cf4d.zip
 eea25ebbe86fb01445416424f373554580b9f87da158de94aae14aeb26afb3cf
+
+Film-Edge-0.4.0-android.apk
+ccfa0e2f6ffaa10f3ad0f3bb2fc7dc6ddff9c4bb9bcba17bda501813c7b376c8
 ```
 
 </details>
 
 - **macOS** 打开 DMG，把 `Film Edge.app` 拖入「应用程序」，再从该文件夹打开。发布包采用 ad-hoc 签名。如系统提示无法验证开发者，先用上面的 SHA-256 校验 DMG，再按 Apple 的说明操作。 [Apple 安装说明](https://support.apple.com/zh-cn/102445)
 - **Windows** 将 ZIP 完整解压到可写文件夹，再双击 `Film Edge.exe`。移动时请一起复制 EXE 所在的完整文件夹。GPU 渲染需要支持 Vulkan 的显卡驱动，应用也提供 SVG 兼容渲染。
+- **Android** 下载 `Film-Edge-0.4.0-android.apk` 后在手机上直接安装（不含任何网络权限，全部在本机离线渲染）。默认启用 Vulkan 计算着色器加速，不支持的设备会自动回退至多线程 C++ CPU 渲染。支持系统相册多选、文件夹导入和系统分享传入；导出默认写入系统相册 `Pictures/Film Edge`，也可在「导出」页指定自定义文件夹（SAF）。
 
 ## 快速开始
 
@@ -76,9 +81,11 @@ eea25ebbe86fb01445416424f373554580b9f87da158de94aae14aeb26afb3cf
 | PNG | 暖白、黑色或透明。 |
 | TIFF · LZW | 暖白、黑色或透明。 |
 
-导出默认写入工作区的 `exports/`，支持选择外置磁盘上的文件夹。遇到同名文件会按顺序另存。批量导出可以递增帧号，每张照片保留独立取景。取消时会完成已经开始的导出，并跳过其余照片。 [工作区与数据位置](docs/DEVELOPMENT.md#文件与磁盘)
+导出默认写入工作区的 `exports/`，支持选择外置磁盘上的文件夹。遇到同名文件会按顺序另存。批量导出可以递增帧号，每张照片保留独立取景。取消时会完成已经开始的导出，并跳过其余照片。Android 端支持导出 JPEG 与 PNG，默认写入系统相册 `Pictures/Film Edge` 并支持 SAF 自定义文件夹。 [工作区与数据位置](docs/DEVELOPMENT.md#文件与磁盘)
 
 ## 开发与构建
+
+### 桌面端（macOS / Windows）
 
 在仓库根目录使用 Node.js 22.12 或更新版本。
 
@@ -88,7 +95,16 @@ npm test
 npm start
 ```
 
-macOS 使用 Metal 和 CoreText，Windows x64 使用 Vulkan。完整的打包命令、驱动要求、平台验收和导出计时见开发指南。 [开发指南](docs/DEVELOPMENT.md) · [macOS 验收记录](docs/VALIDATION.md)
+### Android 端
+
+在 `android/` 目录使用 JDK 17、Android SDK 35、NDK `27.2.12479018` 与 CMake `3.31.1`（Windows 上需保证 NDK 路径为纯 ASCII）：
+
+```sh
+cd android
+./gradlew testDebugUnitTest assembleRelease
+```
+
+macOS 使用 Metal 和 CoreText，Windows x64 使用 Vulkan，Android 使用原生 Vulkan 计算着色器（自动回退多线程 CPU）。完整的打包命令、驱动要求、平台验收和导出计时见开发指南。 [开发指南](docs/DEVELOPMENT.md) · [macOS 验收记录](docs/VALIDATION.md)
 
 ## 反馈
 
