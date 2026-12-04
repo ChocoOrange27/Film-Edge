@@ -1,0 +1,17 @@
+#version 450
+// Placeholder for Film Edge's Android surface compositor. The bindings below
+// are the layout the Vulkan backend's single-kernel table expects
+// ({"fe_surface", 6, kWorkgroup}); the full pipeline replaces this file in a
+// later milestone.
+layout(local_size_x = 256) in;
+layout(std430, binding = 0) readonly buffer Parameters { float P[]; };
+layout(std430, binding = 1) readonly buffer Surface { float S[]; };
+layout(std430, binding = 2) readonly buffer Imprints { vec4 mask[]; };
+layout(std430, binding = 3) readonly buffer Source { uint photo[]; };
+layout(std430, binding = 4) readonly buffer Tile { uint start; uint count; };
+layout(std430, binding = 5) writeonly buffer Layers { uint layers[]; };
+
+void main() {
+    if (gl_GlobalInvocationID.x >= count) return;
+    layers[gl_GlobalInvocationID.x] = 0u;
+}

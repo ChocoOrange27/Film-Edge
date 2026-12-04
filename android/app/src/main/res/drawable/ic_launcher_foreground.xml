@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The film frame, drawn after assets/icon.svg. The 108dp adaptive canvas
+     keeps the frame inside the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <group
+        android:pivotX="39"
+        android:pivotY="33"
+        android:rotation="-5"
+        android:scaleX="0.72"
+        android:scaleY="0.72"
+        android:translateX="15"
+        android:translateY="21">
+        <!-- Film body. -->
+        <path
+            android:fillColor="#080B0C"
+            android:pathData="M-4,4 A4,4 0 0 1 0,0 H78 A4,4 0 0 1 82,4 V62 A4,4 0 0 1 78,66 H0 A4,4 0 0 1 -4,62 Z" />
+        <!-- Frame, with the picture's hills and moon. -->
+        <path
+            android:fillColor="#E4BE7C"
+            android:pathData="M-0.5,13.5 A1.5,1.5 0 0 1 1,12 H75 A1.5,1.5 0 0 1 76.5,13.5 V52.5 A1.5,1.5 0 0 1 75,54 H1 A1.5,1.5 0 0 1 -0.5,52.5 Z" />
+        <path
+            android:fillColor="#293639"
+            android:pathData="M1,45.6 L20,28.2 L36,44.1 L48,33.7 L69.5,50.6 V54 H1 Z" />
+        <path
+            android:fillColor="#F5DFAD"
+            android:pathData="M54.2,23.1 m-4.5,0 a4.5,4.5 0 1 0 9,0 a4.5,4.5 0 1 0 -9,0 Z" />
+        <!-- Sprocket holes, top and bottom. -->
+        <path
+            android:fillColor="#EEE9DF"
+            android:pathData="M1,3 H6.7 V8.7 H1 Z M11.3,3 H17 V8.7 H11.3 Z M21.6,3 H27.3 V8.7 H21.6 Z M31.9,3 H37.6 V8.7 H31.9 Z M42.2,3 H47.9 V8.7 H42.2 Z M52.5,3 H58.2 V8.7 H52.5 Z M62.8,3 H68.5 V8.7 H62.8 Z M1,57.3 H6.7 V63 H1 Z M11.3,57.3 H17 V63 H11.3 Z M21.6,57.3 H27.3 V63 H21.6 Z M31.9,57.3 H37.6 V63 H31.9 Z M42.2,57.3 H47.9 V63 H42.2 Z M52.5,57.3 H58.2 V63 H52.5 Z M62.8,57.3 H68.5 V63 H62.8 Z" />
+    </group>
+</vector>

@@ -1,14 +1,16 @@
 ﻿# Film Edge Android portable toolchain environment loader.
-# Usage (dot-source): . .\scripts\android-env.ps1
+# Usage:
+#   Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+#   . .\scripts\android-env.ps1
 # Keeps JDK 17, Android SDK/NDK/CMake, and Gradle caches strictly inside
-# D:\Software\Film Edge\Android 工具链 so nothing spills into the git repo or user profile.
+# D:\Software\Film Edge\android-toolchain (ASCII path required by Android NDK CMake).
 
 $script:RepoRoot = Split-Path -Parent $PSScriptRoot
 $script:WorkspaceRoot = Split-Path -Parent $script:RepoRoot
 $script:ToolchainRoot = if ($env:FILM_EDGE_ANDROID_TOOLCHAIN) {
     $env:FILM_EDGE_ANDROID_TOOLCHAIN
 } else {
-    Join-Path $script:WorkspaceRoot "Android 工具链"
+    Join-Path $script:WorkspaceRoot "android-toolchain"
 }
 
 $script:JdkHome = Join-Path $script:ToolchainRoot "jdk-17"

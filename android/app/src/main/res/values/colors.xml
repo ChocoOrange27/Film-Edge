@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The window background is painted before the first frame, so the launch
+         stays dark instead of flashing white. -->
+    <color name="film_edge_background">#181c1e</color>
+</resources>
