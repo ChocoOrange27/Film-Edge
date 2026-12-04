@@ -10,3 +10,12 @@ test-output/
 /assets/shaders/win32-x64/
 *.log
 .DS_Store
+android/.gradle/
+android/build/
+android/app/build/
+android/app/.cxx/
+android/local.properties
+android/.idea/
+android/*.iml
+android/app/*.iml
+android/app/src/test/resources/desktop-parity-fixtures.json.tmp

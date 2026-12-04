@@ -1,2 +1,4 @@
 # Preserve the Git blob IDs listed in the upstream manifest.
 third_party/SpektraLab-Windows/** -text
+android/gradlew text eol=lf
+android/gradlew.bat text eol=crlf
