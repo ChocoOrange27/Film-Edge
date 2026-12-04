@@ -306,6 +306,32 @@ tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.con
     dependsOn(filmEdgeGeneratedTasks)
 }
 
+// Gradle hands the test worker its classpath through an @argfile, which the JVM
+// reads with sun.jnu.encoding -- the Windows ANSI code page (GBK here), not
+// file.encoding, and not overridable with -D. The repository path's "源码" is
+// written as UTF-8 and read back as "婧愮爜", so every class under the repo
+// fails to load with ClassNotFoundException. Staging the repo-local class
+// outputs under the ASCII Gradle user home and handing the worker that
+// directory alone keeps the argfile readable; the libraries are ASCII already.
+val asciiTestRoot = File(gradle.gradleUserHomeDir, "filmedge-test-classes")
+
+val stageTestClasses = tasks.register<Sync>("stageTestClasses") {
+    dependsOn("compileDebugUnitTestKotlin")
+    from(layout.buildDirectory.dir("tmp/kotlin-classes/debug")) { into("main") }
+    from(layout.buildDirectory.dir("tmp/kotlin-classes/debugUnitTest")) { into("test") }
+    into(asciiTestRoot)
+}
+
+tasks.withType<Test>().configureEach {
+    dependsOn(stageTestClasses)
+    // AGP rebuilds this task's classpath from its own variants after the
+    // script body runs, so the staged directory is prepended in doFirst.
+    doFirst {
+        classpath = files(File(asciiTestRoot, "main"), File(asciiTestRoot, "test")) +
+            classpath.filter { file -> file.path.all { it.code < 128 } }
+    }
+}
+
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
     implementation(composeBom)
