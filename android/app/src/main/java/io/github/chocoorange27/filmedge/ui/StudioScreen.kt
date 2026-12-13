@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
@@ -356,7 +357,16 @@ private fun StudioStage(
 
         // The film strip of thumbnails, shown once there is more than one photo.
         if (state.queue.size >= 2) {
+            val stripState = rememberLazyListState()
+            val selectedIndex = state.queue.indexOfFirst { it.id == state.selectedId }
+            LaunchedEffect(state.selectedId, state.queue.firstOrNull()?.id) {
+                if (selectedIndex >= 0) {
+                    val visible = stripState.layoutInfo.visibleItemsInfo.any { it.index == selectedIndex }
+                    if (!visible) stripState.animateScrollToItem(selectedIndex)
+                }
+            }
             LazyRow(
+                state = stripState,
                 modifier = Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,

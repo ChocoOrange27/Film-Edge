@@ -302,6 +302,40 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         schedulePreview(0L)
     }
 
+    fun reverseQueue() {
+        var selectionChanged = false
+        _state.update { current ->
+            selectionChanged = false
+            if (current.export.active || current.cropDraft != null || current.queue.size < 2) return@update current
+            val reversed = StudioStateLogic.reverseQueue(current.queue)
+            val nextSelected = StudioStateLogic.reversedSelectionId(current.queue, current.selectedId) { it.id }
+            selectionChanged = nextSelected != current.selectedId
+            current.copy(
+                queue = reversed,
+                selectedId = nextSelected,
+                showOriginal = if (selectionChanged) false else current.showOriginal,
+                cropDraft = if (selectionChanged) null else current.cropDraft,
+                renderError = if (selectionChanged) "" else current.renderError,
+                notice = "已倒序排列 ${reversed.size} 张照片",
+                noticeIsError = false,
+            )
+        }
+        if (selectionChanged) schedulePreview(0L)
+    }
+
+    fun movePhoto(fromIndex: Int, toIndex: Int): Boolean {
+        var moved = false
+        _state.update { current ->
+            moved = false
+            if (current.export.active || current.cropDraft != null) return@update current
+            val reordered = StudioStateLogic.moveQueueItem(current.queue, fromIndex, toIndex)
+            if (reordered === current.queue) return@update current
+            moved = true
+            current.copy(queue = reordered)
+        }
+        return moved
+    }
+
     fun removePhoto(id: String) {
         viewModelScope.launch {
             var emptyAfter = false

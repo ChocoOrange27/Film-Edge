@@ -24,10 +24,10 @@ Film Edge 是一款离线胶片边框工具，支持 Apple 芯片 Mac、Windows 
 | 平台 | 下载预览版 | 系统与验证环境 |
 | --- | --- | --- |
 | macOS · Apple 芯片 | [DMG 安装镜像（0.3.4）](https://github.com/ChocoOrange27/Film-Edge/releases/download/v0.3.4-macos-arm64/Film-Edge-0.3.4-macOS-arm64.dmg) · [发布说明](https://github.com/ChocoOrange27/Film-Edge/releases/tag/v0.3.4-macos-arm64) | macOS 13 或更新版本。在 macOS 27.2.1 arm64 上验证。 |
-| Windows · x64 | [便携 ZIP（0.3.4）](https://github.com/ChocoOrange27/Film-Edge/releases/download/v0.3.4-windows-x64-9c0cf4d/Film-Edge-0.3.4-Windows-x64-9c0cf4d.zip) · [发布说明](https://github.com/ChocoOrange27/Film-Edge/releases/tag/v0.3.4-windows-x64-9c0cf4d) | 在 Windows 11 25H2 x64 上验证。 |
-| Android · arm64 / x86_64 | [APK 安装包（0.4.0-android）](https://github.com/ChocoOrange27/Film-Edge/releases/download/v0.4.0-android/Film-Edge-0.4.0-android.apk) · [发布说明](https://github.com/ChocoOrange27/Film-Edge/releases/tag/v0.4.0-android) | Android 10（API 29）或更新版本。在 Redmi K20 Pro（Android 11 / Adreno 640）上实机验证。 |
+| Windows · x64 | [便携 ZIP（0.4.1）](https://github.com/ChocoOrange27/Film-Edge/releases/download/v0.4.1/Film-Edge-0.4.1-Windows-x64.zip) · [发布说明](https://github.com/ChocoOrange27/Film-Edge/releases/tag/v0.4.1) | 在 Windows 11 25H2 x64 上验证。 |
+| Android · arm64 / x86_64 | [APK 安装包（0.4.1）](https://github.com/ChocoOrange27/Film-Edge/releases/download/v0.4.1/Film-Edge-0.4.1-android.apk) · [发布说明](https://github.com/ChocoOrange27/Film-Edge/releases/tag/v0.4.1) | Android 10（API 29）或更新版本。0.4.0 在 Redmi K20 Pro（Android 11 / Adreno 640）上实机验证，0.4.1 通过 133 项 JVM 测试与 R8 Release 构建。 |
 
-桌面端 0.3.4 发布包基于提交 `9c0cf4d` 构建。 [下载 0.3.4 源码 ZIP](https://github.com/ChocoOrange27/Film-Edge/archive/9c0cf4d61b34711c133ea608ab896d1a6ced9472.zip)
+macOS 0.3.4 发布包基于提交 `9c0cf4d` 构建。 [下载 0.3.4 源码 ZIP](https://github.com/ChocoOrange27/Film-Edge/archive/9c0cf4d61b34711c133ea608ab896d1a6ced9472.zip)
 
 <details>
 <summary>SHA-256 校验值</summary>
@@ -36,29 +36,29 @@ Film Edge 是一款离线胶片边框工具，支持 Apple 芯片 Mac、Windows 
 Film-Edge-0.3.4-macOS-arm64.dmg
 c7d0a96e60a3c709b7b5b4bb2f53f22e3ad2d0bdc4eb458f00a7e0ed22bc9551
 
-Film-Edge-0.3.4-Windows-x64-9c0cf4d.zip
-eea25ebbe86fb01445416424f373554580b9f87da158de94aae14aeb26afb3cf
+Film-Edge-0.4.1-Windows-x64.zip
+5050d53cced64e84f959155287ac51ed547405e25d17a256e6e7ba99f696a97f
 
-Film-Edge-0.4.0-android.apk
-ccfa0e2f6ffaa10f3ad0f3bb2fc7dc6ddff9c4bb9bcba17bda501813c7b376c8
+Film-Edge-0.4.1-android.apk
+a54590d9bfb4f4b25b500ee2f80f16339e0e7400637d44a1ab6a302a33a9a237
 ```
 
 </details>
 
 - **macOS** 打开 DMG，把 `Film Edge.app` 拖入「应用程序」，再从该文件夹打开。发布包采用 ad-hoc 签名。如系统提示无法验证开发者，先用上面的 SHA-256 校验 DMG，再按 Apple 的说明操作。 [Apple 安装说明](https://support.apple.com/zh-cn/102445)
 - **Windows** 将 ZIP 完整解压到可写文件夹，再双击 `Film Edge.exe`。移动时请一起复制 EXE 所在的完整文件夹。GPU 渲染需要支持 Vulkan 的显卡驱动，应用也提供 SVG 兼容渲染。
-- **Android** 下载 `Film-Edge-0.4.0-android.apk` 后在手机上直接安装（不含任何网络权限，全部在本机离线渲染）。默认启用 Vulkan 计算着色器加速，不支持的设备会自动回退至多线程 C++ CPU 渲染。支持系统相册多选、文件夹导入和系统分享传入；导出默认写入系统相册 `Pictures/Film Edge`，也可在「导出」页指定自定义文件夹（SAF）。
+- **Android** 下载 `Film-Edge-0.4.1-android.apk` 后在手机上直接安装（不含任何网络权限，全部在本机离线渲染）。默认启用 Vulkan 计算着色器加速，不支持的设备会自动回退至多线程 C++ CPU 渲染。支持系统相册多选、文件夹导入和系统分享传入；导出默认写入系统相册 `Pictures/Film Edge`，也可在「导出」页指定自定义文件夹（SAF）。
 
 ## 快速开始
 
 ![Film Edge 在 Windows 上的工作区，左侧是照片列表，中间是 Portra 400 边框预览，右侧是边框设置和导出按钮](docs/images/film-edge-workspace.webp)
 
-1. 拖入 JPEG、PNG 或 TIFF 文件，也可以拖入整个文件夹。
+1. 拖入 JPEG、PNG 或 TIFF 文件，也可以拖入整个文件夹。如果扫描回来的整卷照片顺序颠倒，可在照片列表顶部（Android 端在「照片队列」内）点击「一键倒序」，或直接拖动照片卡片 / 手柄手动微调顺序，批量导出帧号自动递增会严格跟随当前列表顺序。
 2. 在右侧选择胶卷、画幅、片门和齿孔底色。按住空格或点击「原图」查看完整照片。
 3. 打开「裁切与构图」，拖动照片定位，使用滚轮、触控板或滑块缩放。查看画面保留比例后，点击「应用构图」确认。
 4. 把常用组合存入「我的配方」，通过「保存位置 → 更改…」选择文件夹。可以单张导出，也可以把当前样式应用到全部照片后批量导出。
 
-当前源码构建版可以在「边框设置」顶部手动开启「快速调参预览」。默认关闭，开启后拖动片边滑块时先显示最长边上限为 800 px 的边框预览，停止调整后恢复常规清晰度。开关状态会在重启后保留。
+可以在「边框设置」顶部（Android 端在「细节」页）手动开启「快速调参预览」。默认关闭，开启后拖动片边滑块时先显示最长边上限为 800 px 的边框预览，停止调整后恢复常规清晰度。开关状态会在重启后保留。
 
 ## 片边与画幅
 

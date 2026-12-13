@@ -52,6 +52,67 @@ object StudioStateLogic {
     fun shouldReplaceDemo(queue: List<QueueEntry>, incomingRealPhotos: Int): Boolean =
         incomingRealPhotos > 0 && queue.size == 1 && queue[0].isDemo
 
+    // --------------------------------------------------------- queue ordering
+
+    /**
+     * `app/queue.js` `reverseQueue()` -- reverses the queue when it holds at
+     * least two photos. Each entry keeps its own settings, crop and undo stack.
+     */
+    fun <T> reverseQueue(queue: List<T>): List<T> =
+        if (queue.size < 2) queue else queue.reversed()
+
+    /**
+     * Selection after reversing the queue: jumps to the new first photo so the
+     * user immediately previews frame 1 of the reversed roll.
+     */
+    fun <T> reversedSelectionId(queue: List<T>, currentSelectedId: String?, idOf: (T) -> String): String? =
+        if (queue.size < 2) currentSelectedId else idOf(queue.last())
+
+    /**
+     * `app/queue.js` `moveQueueItem()` -- moves the photo at [fromIndex] to
+     * [toIndex], returning the original instance when the move is a no-op or
+     * out of range.
+     */
+    fun <T> moveQueueItem(queue: List<T>, fromIndex: Int, toIndex: Int): List<T> {
+        if (fromIndex !in queue.indices || toIndex !in queue.indices || fromIndex == toIndex) return queue
+        val mutable = queue.toMutableList()
+        val item = mutable.removeAt(fromIndex)
+        mutable.add(toIndex, item)
+        return mutable
+    }
+
+    /** A visible row's layout slice used to compute live drag-to-reorder swaps. */
+    data class QueueItemSlot(
+        val index: Int,
+        val offset: Int,
+        val size: Int,
+    )
+
+    /**
+     * Given the dragged item's laid-out slot and visual Y translation
+     * [dragOffsetY], returns the target slot it should swap with and the
+     * compensated [dragOffsetY] that keeps the card under the finger, or null
+     * when no midpoint threshold has been crossed.
+     */
+    fun findDragSwapTarget(
+        current: QueueItemSlot,
+        dragOffsetY: Float,
+        visibleSlots: List<QueueItemSlot>,
+    ): Pair<QueueItemSlot, Float>? {
+        val draggedCenter = current.offset + dragOffsetY + current.size / 2f
+        val target = when {
+            dragOffsetY > 0f -> visibleSlots
+                .filter { it.index > current.index }
+                .lastOrNull { draggedCenter > it.offset + it.size / 2f }
+            dragOffsetY < 0f -> visibleSlots
+                .filter { it.index < current.index }
+                .firstOrNull { draggedCenter < it.offset + it.size / 2f }
+            else -> null
+        } ?: return null
+        val compensatedOffset = dragOffsetY - (target.offset - current.offset)
+        return target to compensatedOffset
+    }
+
     // ------------------------------------------------------- settings copy
 
     /**

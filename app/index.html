@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="crop.css">
   <script src="crop.js" defer></script>
   <script src="preview.js" defer></script>
+  <script src="queue.js" defer></script>
   <script src="renderer.js" defer></script>
 </head>
 <body>
@@ -27,15 +28,16 @@
   <symbol id="i-crop" viewBox="0 0 24 24"><path d="M6 3v15h15M3 6h15v15M18 3v3M3 18h3"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 5-7 7 7 7M5 12h15"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  <symbol id="i-reverse" viewBox="0 0 24 24"><path d="M8 5v14m0 0-3-3m3 3 3-3M16 19V5m0 0-3 3m3-3 3 3"/></symbol>
   <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4"/></symbol>
 </defs></svg>
 <header class="app-header">
-  <div class="wordmark"><svg class="icon brand-mark"><use href="#i-film"/></svg><span>FILM EDGE<span class="wordmark-sub">胶片边框工作室</span></span><span class="version">0.3</span></div>
+  <div class="wordmark"><svg class="icon brand-mark"><use href="#i-film"/></svg><span>FILM EDGE<span class="wordmark-sub">胶片边框工作室</span></span><span class="version">0.4.1</span></div>
   <div class="header-actions"><span class="local-label"><i></i>本地处理</span><button id="openExportsTop" class="button quiet" title="打开当前保存位置"><svg class="icon"><use href="#i-folder"/></svg>导出文件夹</button><button id="exportAll" class="button primary"><svg class="icon"><use href="#i-export"/></svg>批量导出 <span id="exportCount" class="count-badge">1</span></button></div>
 </header>
 <div class="workspace">
   <aside class="library" aria-label="照片列表">
-    <div class="library-title"><span>照片 <span id="libraryCount" class="muted">01</span></span><div><button id="addFolder" class="icon-button" title="导入整个文件夹" aria-label="导入文件夹"><svg class="icon"><use href="#i-folder"/></svg></button><button id="addPhotos" class="icon-button" title="导入照片 · ⌘O" aria-label="导入照片"><svg class="icon"><use href="#i-plus"/></svg></button></div></div>
+    <div class="library-title"><span>照片 <span id="libraryCount" class="muted">01</span></span><div><button id="reverseList" class="icon-button" title="一键倒序排列照片列表" aria-label="一键倒序" disabled><svg class="icon"><use href="#i-reverse"/></svg></button><button id="addFolder" class="icon-button" title="导入整个文件夹" aria-label="导入文件夹"><svg class="icon"><use href="#i-folder"/></svg></button><button id="addPhotos" class="icon-button" title="导入照片 · ⌘O" aria-label="导入照片"><svg class="icon"><use href="#i-plus"/></svg></button></div></div>
     <div id="photoList" class="photo-list" role="list" aria-label="已导入照片"></div>
     <button id="importCard" class="import-card"><svg class="icon"><use href="#i-plus"/></svg><strong>添加照片</strong><span>或拖入照片 / 文件夹</span><small>JPEG · PNG · TIFF</small></button>
     <div class="library-bottom"><button id="showDemo" class="text-button">演示照片</button><button id="clearList" class="text-button muted" title="清空照片列表，不删除原文件">清空列表</button></div>

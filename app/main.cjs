@@ -101,7 +101,7 @@ handle('export:start',jobs=>{
 function menu() {
   const send=name=>win?.webContents.send('menu',name);
   const template=[...(process.platform==='darwin'?[{label:'Film Edge',submenu:[{role:'about'},{type:'separator'},{role:'hide'},{role:'hideOthers'},{role:'unhide'},{type:'separator'},{role:'quit'}]}]:[]),
-    {label:'文件',submenu:[{label:'导入照片…',accelerator:'CmdOrCtrl+O',click:()=>send('import')},{label:'导入文件夹…',accelerator:'CmdOrCtrl+Shift+O',click:()=>send('folder')},{type:'separator'},{label:'导出当前照片',accelerator:'CmdOrCtrl+E',click:()=>send('export')},{label:'导出全部照片',accelerator:'CmdOrCtrl+Shift+E',click:()=>send('exportAll')},{label:'选择保存位置…',click:()=>send('chooseOutput')},{label:'打开导出文件夹',click:()=>send('openExports')},{type:'separator'},{role:process.platform==='darwin'?'close':'quit'}]},
+    {label:'文件',submenu:[{label:'导入照片…',accelerator:'CmdOrCtrl+O',click:()=>send('import')},{label:'导入文件夹…',accelerator:'CmdOrCtrl+Shift+O',click:()=>send('folder')},{label:'倒序照片列表',click:()=>send('reverseList')},{type:'separator'},{label:'导出当前照片',accelerator:'CmdOrCtrl+E',click:()=>send('export')},{label:'导出全部照片',accelerator:'CmdOrCtrl+Shift+E',click:()=>send('exportAll')},{label:'选择保存位置…',click:()=>send('chooseOutput')},{label:'打开导出文件夹',click:()=>send('openExports')},{type:'separator'},{role:process.platform==='darwin'?'close':'quit'}]},
     {label:'编辑',submenu:[{role:'undo'},{role:'redo'},{type:'separator'},{role:'cut'},{role:'copy'},{role:'paste'},{role:'selectAll'}]},
     {label:'视图',submenu:[{label:'查看原图 / 边框',accelerator:'\\',click:()=>send('compare')},{role:'togglefullscreen'}]},
     {label:'窗口',submenu:[{role:'minimize'},{role:'zoom'},...(process.platform==='darwin'?[{role:'front'}]:[])]}];

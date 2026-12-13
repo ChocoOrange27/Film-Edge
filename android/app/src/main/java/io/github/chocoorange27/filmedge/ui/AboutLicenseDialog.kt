@@ -72,7 +72,7 @@ fun AboutLicenseDialog(state: StudioUiState, viewModel: StudioViewModel, onDismi
                 Column(modifier = Modifier.weight(1f)) {
                     Text("Film Edge Android", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "版本 0.4.0-android · GPL-3.0-or-later",
+                        "版本 0.4.1 · GPL-3.0-or-later",
                         style = MaterialTheme.typography.labelSmall,
                         color = FilmEdgeColors.Muted,
                     )

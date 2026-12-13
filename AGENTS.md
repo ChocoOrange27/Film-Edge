@@ -1,6 +1,6 @@
 # Film Edge 开发指引
 
-Film Edge 是离线的胶片边框工具。当前版本为 0.3.4，支持 Apple 芯片 macOS 和 Windows x64。用户侧使用、构建命令和实测环境见 [README.md](README.md)。
+Film Edge 是离线的胶片边框工具。当前版本为 0.4.1，支持 Apple 芯片 macOS、Windows x64 和 Android 10+。用户侧使用、构建命令和实测环境见 [README.md](README.md)。
 
 ## 代码入口
 

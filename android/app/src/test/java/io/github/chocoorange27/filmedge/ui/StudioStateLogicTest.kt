@@ -73,6 +73,90 @@ class StudioStateLogicTest {
         assertFalse(StudioStateLogic.shouldReplaceDemo(queue, incomingRealPhotos = 1))
     }
 
+    // -------------------------------------------------------- queue ordering
+
+    @Test
+    fun reversingAShortQueueIsANoOp() {
+        assertTrue(StudioStateLogic.reverseQueue(emptyList<QueueEntry>()).isEmpty())
+        assertNull(StudioStateLogic.reversedSelectionId(emptyList<QueueEntry>(), null) { it.id })
+
+        val single = listOf(entry("only"))
+        assertEquals(single, StudioStateLogic.reverseQueue(single))
+        assertEquals("only", StudioStateLogic.reversedSelectionId(single, "only") { it.id })
+    }
+
+    @Test
+    fun reversingAQueueFlipsOrderSelectsNewFirstAndKeepsSettings() {
+        val a = entry("a", FilmSettingsRules.defaults.copy(frameSeed = 1, cropX = 0.2, rotation = 1))
+        val b = entry("b", FilmSettingsRules.defaults.copy(frameSeed = 2, zoom = 1.5))
+        val c = entry("c", FilmSettingsRules.defaults.copy(frameSeed = 3, cropY = -0.3))
+        val queue = listOf(a, b, c)
+
+        val reversed = StudioStateLogic.reverseQueue(queue)
+        val nextSelected = StudioStateLogic.reversedSelectionId(queue, "a") { it.id }
+
+        assertEquals(listOf("c", "b", "a"), reversed.map { it.id })
+        assertEquals("c", nextSelected)
+        assertEquals(-0.3, reversed[0].settings.cropY, 0.0)
+        assertEquals(1, reversed[2].settings.rotation)
+        // Reversing twice restores the original order and first selection.
+        val restored = StudioStateLogic.reverseQueue(reversed)
+        assertEquals(listOf("a", "b", "c"), restored.map { it.id })
+        assertEquals("a", StudioStateLogic.reversedSelectionId(reversed, nextSelected) { it.id })
+    }
+
+    @Test
+    fun moveQueueItemReordersUpAndDownAndRejectsInvalidMoves() {
+        val queue = listOf(entry("a"), entry("b"), entry("c"), entry("d"))
+
+        val movedDown = StudioStateLogic.moveQueueItem(queue, 0, 2)
+        assertEquals(listOf("b", "c", "a", "d"), movedDown.map { it.id })
+        assertEquals(listOf("a", "b", "c", "d"), queue.map { it.id })
+
+        val movedUp = StudioStateLogic.moveQueueItem(movedDown, 3, 1)
+        assertEquals(listOf("b", "d", "c", "a"), movedUp.map { it.id })
+
+        assertTrue(StudioStateLogic.moveQueueItem(queue, 1, 1) === queue)
+        assertTrue(StudioStateLogic.moveQueueItem(queue, -1, 2) === queue)
+        assertTrue(StudioStateLogic.moveQueueItem(queue, 1, 4) === queue)
+    }
+
+    @Test
+    fun dragSwapTargetRespectsMidpointAndCompensatesOffset() {
+        val slots = listOf(
+            StudioStateLogic.QueueItemSlot(index = 0, offset = 0, size = 70),
+            StudioStateLogic.QueueItemSlot(index = 1, offset = 70, size = 70),
+            StudioStateLogic.QueueItemSlot(index = 2, offset = 140, size = 70),
+        )
+
+        // Not yet past slot 1's center (105): 0 + 40 + 35 = 75 -> no swap.
+        assertNull(StudioStateLogic.findDragSwapTarget(slots[0], 40f, slots))
+        // Zero drag or dragging past outer bounds -> no swap.
+        assertNull(StudioStateLogic.findDragSwapTarget(slots[0], 0f, slots))
+        assertNull(StudioStateLogic.findDragSwapTarget(slots[0], -80f, slots))
+        assertNull(StudioStateLogic.findDragSwapTarget(slots[2], 80f, slots))
+
+        // Drag slot 0 down past slot 1's center (0 + 72 + 35 = 107 > 105).
+        val downOne = StudioStateLogic.findDragSwapTarget(slots[0], 72f, slots)!!
+        assertEquals(1, downOne.first.index)
+        assertEquals(2f, downOne.second, 0.001f)
+
+        // Fast drag of slot 0 past slot 2's center (0 + 160 + 35 = 195 > 175).
+        val downTwo = StudioStateLogic.findDragSwapTarget(slots[0], 160f, slots)!!
+        assertEquals(2, downTwo.first.index)
+        assertEquals(20f, downTwo.second, 0.001f)
+
+        // Drag slot 2 up past slot 1's center (140 - 72 + 35 = 103 < 105).
+        val upOne = StudioStateLogic.findDragSwapTarget(slots[2], -72f, slots)!!
+        assertEquals(1, upOne.first.index)
+        assertEquals(-2f, upOne.second, 0.001f)
+
+        // Fast drag of slot 2 past slot 0's center (140 - 160 + 35 = 15 < 35).
+        val upTwo = StudioStateLogic.findDragSwapTarget(slots[2], -160f, slots)!!
+        assertEquals(0, upTwo.first.index)
+        assertEquals(-20f, upTwo.second, 0.001f)
+    }
+
     // ------------------------------------------------------------ undo stack
 
     @Test
