@@ -23,9 +23,13 @@ npm run build:dmg
 node scripts/verify-installation.cjs arm64 --release
 ```
 
-发布镜像位于 `dist/Film-Edge-0.3.4-macOS-arm64.dmg`。`--release` 生成可独立安装的应用。安装自检会挂载 DMG，验证 Finder 布局和签名，并将应用复制到源码目录外的临时目录实际运行。自检使用独立的用户目录，检查 Metal 及 JPEG、PNG、LZW TIFF 导出。
+发布镜像位于 `dist/Film-Edge-0.4.1-macOS-arm64.dmg`。`--release` 生成可独立安装的应用。安装自检会挂载 DMG，验证 Finder 布局和签名，并将应用复制到源码目录外的临时目录实际运行。自检使用独立的用户目录，检查 Metal 及 JPEG、PNG、LZW TIFF 导出。
 
 使用 `npm run build:mac` 可构建绑定外置工作区的自用版，读取该工作区原有的设置和配方。使用 `npm run build:native` 可为开发版单独生成原生模块，再用 `node scripts/test-native.cjs` 验证图像导出。早期版本的窗口操作和外置盘验证详见 [macOS 0.3.1 验证记录](VALIDATION.md)。
+
+### macOS 实测
+
+0.4.1 在 **macOS 27.2.1（26B131）Apple M1（arm64）** 上通过 47 项共享单元测试与 10 项原生 Metal 图像测试。`Film-Edge-0.4.1-macOS-arm64.dmg` 通过 `hdiutil verify` 和 `node scripts/verify-installation.cjs arm64 --release` 自检（验证 Finder 布局、ad-hoc 签名、复制到源码目录外独立目录运行、加载 `@img/sharp-darwin-arm64` 0.35.5 / libvips 8.18.7，以及 `spektralab-metal` 渲染 JPEG、PNG 和 LZW TIFF 导出）。
 
 ## Windows
 
@@ -44,7 +48,7 @@ node scripts/package.cjs win32 x64
 node scripts/verify-build.cjs win32 x64
 ```
 
-构建产物位于 `dist/Film Edge-win32-x64/Film Edge.exe` 和 `dist/Film-Edge-0.3.4-Windows-x64.zip`。便携包自带 Electron、Sharp、原生渲染器和字库。
+构建产物位于 `dist/Film Edge-win32-x64/Film Edge.exe` 和 `dist/Film-Edge-0.4.1-Windows-x64.zip`。便携包自带 Electron、Sharp、原生渲染器和字库。
 
 把完整应用目录移走后，可以把新目录作为 `node scripts/verify-build.cjs win32 x64` 的最后一个参数，再运行一次包内自检。
 

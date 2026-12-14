@@ -23,18 +23,18 @@ Film Edge 是一款离线胶片边框工具，支持 Apple 芯片 Mac、Windows 
 
 | 平台 | 下载预览版 | 系统与验证环境 |
 | --- | --- | --- |
-| macOS · Apple 芯片 | [DMG 安装镜像（0.3.4）](https://github.com/ChocoOrange27/Film-Edge/releases/download/v0.3.4-macos-arm64/Film-Edge-0.3.4-macOS-arm64.dmg) · [发布说明](https://github.com/ChocoOrange27/Film-Edge/releases/tag/v0.3.4-macos-arm64) | macOS 13 或更新版本。在 macOS 27.2.1 arm64 上验证。 |
+| macOS · Apple 芯片 | [DMG 安装镜像（0.4.1）](https://github.com/ChocoOrange27/Film-Edge/releases/download/v0.4.1/Film-Edge-0.4.1-macOS-arm64.dmg) · [发布说明](https://github.com/ChocoOrange27/Film-Edge/releases/tag/v0.4.1) | macOS 13 或更新版本。在 macOS 27.2.1 arm64（Apple M1）上验证。 |
 | Windows · x64 | [便携 ZIP（0.4.1）](https://github.com/ChocoOrange27/Film-Edge/releases/download/v0.4.1/Film-Edge-0.4.1-Windows-x64.zip) · [发布说明](https://github.com/ChocoOrange27/Film-Edge/releases/tag/v0.4.1) | 在 Windows 11 25H2 x64 上验证。 |
 | Android · arm64 / x86_64 | [APK 安装包（0.4.1）](https://github.com/ChocoOrange27/Film-Edge/releases/download/v0.4.1/Film-Edge-0.4.1-android.apk) · [发布说明](https://github.com/ChocoOrange27/Film-Edge/releases/tag/v0.4.1) | Android 10（API 29）或更新版本。0.4.0 在 Redmi K20 Pro（Android 11 / Adreno 640）上实机验证，0.4.1 通过 133 项 JVM 测试与 R8 Release 构建。 |
 
-macOS 0.3.4 发布包基于提交 `9c0cf4d` 构建。 [下载 0.3.4 源码 ZIP](https://github.com/ChocoOrange27/Film-Edge/archive/9c0cf4d61b34711c133ea608ab896d1a6ced9472.zip)
+三个平台的 0.4.1 发布包均基于提交 `3afd483` 构建。 [下载 0.4.1 源码 ZIP](https://github.com/ChocoOrange27/Film-Edge/archive/3afd483423df7e7794a145d9b786aac3f4d4cee4.zip)
 
 <details>
 <summary>SHA-256 校验值</summary>
 
 ```text
-Film-Edge-0.3.4-macOS-arm64.dmg
-c7d0a96e60a3c709b7b5b4bb2f53f22e3ad2d0bdc4eb458f00a7e0ed22bc9551
+Film-Edge-0.4.1-macOS-arm64.dmg
+104699eb3b7353978b9c9f870495d5a33c02e39e794e6824e708db92323c9830
 
 Film-Edge-0.4.1-Windows-x64.zip
 5050d53cced64e84f959155287ac51ed547405e25d17a256e6e7ba99f696a97f
